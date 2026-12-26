@@ -158,7 +158,7 @@ def main() -> None:
 
     t0 = time.perf_counter()
     params = ra.ReassembleParams(min_completeness=50.0, max_coverage=100.0, min_bin_bp=200_000,
-                                 seed=args.seed)  # fmt: skip
+                                 seed=args.seed, skip_completeness=101.0)  # fmt: skip
     product_binning, product_kept, stats = ra.reassemble_bins(
         args.contigs, binning, ra.read_reads_table(reads_tsv), panel, hmm, work,
         separator=sep, params=params, threads=args.threads, cache_dir=args.cache,

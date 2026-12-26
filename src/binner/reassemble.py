@@ -22,11 +22,13 @@ Method, per sample:
    with NM <= m + 5 (MetaWRAP's permissive cut-off, above the run's own noise floor: on
    clean reads m = 0).
 4. Bins of at least `min_bin_bp` whose marker completeness is at least `min_completeness`
-   and that hold at least 2,000 such pairs are rebuilt: their pairs, thinned at random
-   (seeded) to at most `max_coverage` times the bin's length in read bases, go to SPAdes
-   `--only-assembler` (MetaWRAP's `--careful` read correction took over 12 minutes a bin),
-   one thread per job and as many jobs at once as threads, every sample's bins in one pool,
-   largest read set first; contigs of at least 1 kb are kept.
+   and that hold at least 2,000 such pairs are rebuilt, except bins our markers already rate
+   at least `skip_completeness` complete and at most `skip_contamination` contaminated (E077's
+   speed round 1: they hold 23% of the reads and almost none of the gains). Their pairs,
+   thinned at random (seeded) to at most `max_coverage` times the bin's length in read
+   bases, go to SPAdes `--only-assembler` (MetaWRAP's `--careful` read correction took over
+   12 minutes a bin), one thread per job and as many jobs at once as threads, every sample's
+   bins in one pool, largest read set first; contigs of at least 1 kb are kept.
 5. The rebuilt version also keeps the original's contigs shorter than 1 kb that its contigs do
    not cover (under half their length aligned at 95% identity, minimap2): the rebuild drops
    what it cannot extend past 1 kb, which on noisy reads costs true coverage (E077 iteration 4).
@@ -65,10 +67,15 @@ class ReassembleParams:
     max_coverage: float = 100.0
     min_bin_bp: int = 200_000
     seed: int = 0
+    skip_completeness: float = 96.0  # above 100: no bin is skipped
+    skip_contamination: float = 2.0
 
     def __post_init__(self) -> None:
         if not 0 <= self.min_completeness <= 100:
             raise ValueError("reassemble_min_completeness must be in [0, 100]")
+        if not 0 <= self.skip_completeness <= 101 or self.skip_contamination < 0:
+            raise ValueError("reassemble_skip_completeness must be in [0, 101], "
+                             "reassemble_skip_contamination at least 0")  # fmt: skip
         if self.max_coverage <= 0:
             raise ValueError("reassemble_max_coverage must be positive")
 
@@ -315,11 +322,14 @@ def reassemble_bins(
 
     t0 = time.perf_counter()
     before = score({u: units[u] for u in eligible}, seqs)
-    targets = [u for u in eligible if before[u][0] >= params.min_completeness]
+    rated = [u for u in eligible if before[u][0] >= params.min_completeness]
+    skipped = {u for u in rated if before[u][0] >= params.skip_completeness
+               and before[u][1] <= params.skip_contamination}  # fmt: skip
+    targets = [u for u in rated if u not in skipped]
     seconds_markers = time.perf_counter() - t0
 
     stats: dict = {"units": len(units), "eligible": len(eligible), "targets": len(targets),
-                   "samples": {}, "bins": {}}  # fmt: skip
+                   "skipped": len(skipped), "samples": {}, "bins": {}}  # fmt: skip
     rebuilt: dict[tuple[str, str], list[str]] = {}
     by_sample: dict[str, list[tuple[str, str]]] = defaultdict(list)
     for u in targets:

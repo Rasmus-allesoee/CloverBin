@@ -109,7 +109,9 @@ def test_reassemble_bins_replaces_a_bin_only_when_markers_improve(
         tmp_path / "w", separator="C", params=params, threads=2, mapper=mapper,
         assembler=assembler,
     )  # fmt: skip
-    assert stats["targets"] == 2 and stats["replaced"] == 1
+    # binB is complete and clean by our markers, so the skip rule (96%, 2%) leaves it alone
+    assert stats["targets"] == 1 and stats["skipped"] == 1 and stats["replaced"] == 1
+    assert "binB|S1" not in stats["bins"]
     assert stats["samples"]["S1"]["noise_floor_nm"] == 0
     rebuilt = [c for c, b in result.items() if b == "binA"]
     assert rebuilt == list(new) and all(c.startswith("S1CR") for c in rebuilt)
@@ -137,6 +139,10 @@ def test_reassemble_key_is_off_by_default_and_checked():
         Config(method="v0", reassemble="all")
     with pytest.raises(ValueError):
         Config(method="v0", reassemble="own", reassemble_max_coverage=0)
+    with pytest.raises(ValueError):
+        Config(method="v0", reassemble="own", reassemble_skip_completeness=102)
+    params = Config(method="v0", reassemble="own").reassemble_params()
+    assert (params.skip_completeness, params.skip_contamination) == (96.0, 2.0)
 
 
 def test_v0_run_rebuilds_bins_from_reads(multisplit_community, multisplit_panel, tmp_path,
@@ -188,7 +194,8 @@ def test_real_tools_rebuild_a_bin_from_simulated_reads(multisplit_community, mul
                 r2 = frag[-150:].translate(ra.REVCOMP)[::-1]
                 q = "I" * 150
                 fh.write(f"@{c}_{i}/1\n{frag[:150]}\n+\n{q}\n@{c}_{i}/2\n{r2}\n+\n{q}\n")
-    params = ra.ReassembleParams(min_completeness=50, max_coverage=100, min_bin_bp=0)
+    params = ra.ReassembleParams(min_completeness=50, max_coverage=100, min_bin_bp=0,
+                                 skip_completeness=101)  # a complete bin, rebuilt anyway
     result, new, stats = ra.reassemble_bins(
         com["contigs"], {c: "binA" for c in gA}, {"S1": (str(reads),)}, multisplit_panel,
         com["panel_path"], tmp_path / "w", separator="C", params=params, threads=2,

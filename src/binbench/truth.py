@@ -63,7 +63,8 @@ class Truth:
 
     @property
     def total_bp(self) -> int:
-        return sum(self.contig_length.values())
+        """The dataset's own contig bp: contigs a run made are not part of the assembly."""
+        return sum(n for c, n in self.contig_length.items() if c not in self.rebuilt)
 
     def restrict(self, min_length: int) -> Truth:
         """Keep only contigs of at least `min_length` bp (the scored contig universe).

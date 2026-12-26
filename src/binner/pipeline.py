@@ -117,7 +117,13 @@ RECRUIT_KEYS = (
 )
 RECRUIT_MODES = ("off", "likelihood", "learned")
 POOLED_KEYS = ("pooled", "pooled_min_overlap", "pooled_single_min_bp", "pooled_tolerance")
-REASSEMBLE_KEYS = ("reassemble", "reassemble_min_completeness", "reassemble_max_coverage")
+REASSEMBLE_KEYS = (
+    "reassemble",
+    "reassemble_min_completeness",
+    "reassemble_max_coverage",
+    "reassemble_skip_completeness",
+    "reassemble_skip_contamination",
+)
 REASSEMBLE_MODES = ("off", "own")  # E077: own = each bin rebuilt from its own sample's reads
 POOLED_MODES = ("off", "joint")
 FEATURE_MODES = ("v0", "file", "encoder")  # E071: v0's own, a file's; E072: binner.encoder
@@ -243,6 +249,8 @@ class Config:
     reassemble: str = "off"  # E077: off | own (each bin rebuilt from its sample's reads; --reads)
     reassemble_min_completeness: float = 50.0  # our markers' completeness of bins to rebuild
     reassemble_max_coverage: float = 100.0  # a bin's pairs thinned to this many times its length
+    reassemble_skip_completeness: float = 96.0  # E077 round 1: bins our markers rate this
+    reassemble_skip_contamination: float = 2.0  # complete and at most this contaminated: kept
     recruit: str = "off"  # E062: off | likelihood | learned (E063; fusion, then recruitment)
     recruit_min_contig_length: int = 500
     recruit_alpha: float = 0.02  # leave-one-bin-out false-accept rate per length band
@@ -362,6 +370,8 @@ class Config:
             max_coverage=float(self.reassemble_max_coverage),
             min_bin_bp=self.min_bin_bp,
             seed=self.seed,
+            skip_completeness=float(self.reassemble_skip_completeness),
+            skip_contamination=float(self.reassemble_skip_contamination),
         )
 
     def uses_taxonomy(self) -> bool:

@@ -47,3 +47,6 @@ def test_rebuilt_contigs_do_not_change_genome_sizes_and_completeness_is_capped()
     report = evaluate({"S1CR0.0": "a", "S1CR0.1": "a", "S1C3": "b"}, rebuilt, split_separator="C")
     a = next(b for b in report["per_bin"] if b["bin"] == "a|S1")
     assert a["completeness"] == 1.0 and a["purity"] == 1100 / 1150
+    # the assigned fraction is binned bp over the dataset's own bp, not over the rebuilt ones too
+    assert rebuilt.total_bp == 2000 and report["truth_bp"] == 2000
+    assert report["assigned_fraction"] == 2150 / 2000
