@@ -336,3 +336,58 @@ the projection is at most 1.1 × the rest of the run (135 min), that config goes
 validation (the cohort, the new people and Oral real with seed 20 against the same pairs, lines
 1–3, and line 4 measured for real), which needs the owner's OK beyond the approved budget. If no
 config passes, or the projection misses, round 2 ends and the stage ships as the option.
+
+## Validation results (seed 20, recorded as they landed)
+
+### Line 1, the cohort (job `20261226t013707z-e077-val`, C3D, CheckM2)
+
+Run `20261226T014145Z-5359bc` (`E077-cohort-reasm-s20`) against its bins before reassembly,
+`20261226T114056Z-fd6b24` (`E077-cohort-pre-s20`; rescored identically as
+`20261226T185430Z-59bb7e`, `E077-cohort-pre-s20b`, to keep its per-bin rows):
+
+| | Paired default | With reassembly | Change | Line 1 |
+| --- | ---: | ---: | ---: | --- |
+| NC | 315 | **347** | **+32** | ≥ +10 |
+| NC, held-out D25, D3, D30, D7, D9 | 191 | **207** | **+16** | ≥ +6 |
+| MQ | 526 | 534 | +8 | not lower |
+| Q | 409.98 | 434.27 | +5.9% | not lower |
+
+Per sample: D10 40→46, D20 44→51, D24 40→43, D25 54→57, D3 35→35, D30 45→48, D7 22→28,
+D9 35→39. **Line 1 holds.** 565 targets, 481 rebuilt versions kept. Of the 760 bins, 471
+change by CheckM2: completeness +0.95 on average (median +0.28), contamination −0.88 (median
+−0.34); 34 bins become NC and 2 stop being NC; bins over 90% complete but 5–10% contaminated
+fall from 38 to 30.
+
+**Line 4 fails:** the stage took 413 min (assembly 368, mapping 25, markers 13) against 123 for
+the rest of the run (3.4×). This run used one pool per sample; its last sample's largest bin
+ran alone for over an hour.
+
+### Line 2, the six new people (job `20261226t103146z-e077-valnew3`, N2D, CheckM2)
+
+Run `20261226T104047Z-c190cf` (`E077-new-reasm-s20`) against `20261226T180059Z-bc7f7b`
+(`E077-new-pre-s20`):
+
+| | Paired default | With reassembly | Change | Line 2 |
+| --- | ---: | ---: | ---: | --- |
+| NC | 213 | **233** | **+20** | ≥ +6 |
+| MQ | 366 | 375 | +9 | not lower |
+| Q | 283.50 | 297.66 | +5.0% | not lower |
+
+Per person: D11 38→42, D19 29→32, D21 39→43, D23 34→37, D26 39→39, D5 34→40. **Line 2
+holds** on six people no experiment had used. (The first attempt, `…-valnew2`, was stopped
+before its VM's hard stop could end it unfinished; its time was lost, not its result.) This VM's
+standard disk throttled SPAdes (40% of the CPU idle, nine of 16 jobs waiting on the disk), so
+its stage time (349 min) says nothing about line 4.
+
+### Speed round 1, the skip rule (job `20261226t180407z-e077-round1`, CheckM2)
+
+| | Full stage | Skip rule | Change |
+| --- | ---: | ---: | ---: |
+| Cohort NC (`20261226T181346Z-a80708`) | 347 | 346 | −1 |
+| Cohort MQ / Q | 534 / 434.27 | 534 / 433.41 | 0 / −0.2% |
+| New people NC (`20261226T181914Z-1deb21`) | 233 | 232 | −1 |
+| New people MQ / Q | 375 / 297.66 | 375 / 297.39 | 0 / −0.1% |
+
+The rule reverts 79 of the cohort's 481 kept rebuilds and 62 of the new people's 316, at a cost
+of one NC each: within "a few NC", so round 1 is kept. It skips 23% of the cohort's pairs, far
+from the 3.4× line 4 needs, so round 2's probe decides the speed.
