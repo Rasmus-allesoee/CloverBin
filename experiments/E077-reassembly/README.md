@@ -388,6 +388,57 @@ its stage time (349 min) says nothing about line 4.
 | New people NC (`20261226T181914Z-1deb21`) | 233 | 232 | −1 |
 | New people MQ / Q | 375 / 297.66 | 375 / 297.39 | 0 / −0.1% |
 
-The rule reverts 79 of the cohort's 481 kept rebuilds and 62 of the new people's 316, at a cost
-of one NC each: within "a few NC", so round 1 is kept. It skips 23% of the cohort's pairs, far
+| Oral real truth NC (`20261226T194110Z-285e72`, Mac) | 71 | 70 | −1 |
+| Oral real purity / MQ / Q | 0.8647 / 111 / 91.50 | 0.8628 / 111 / 91.26 | −0.002 / 0 / −0.3% |
+
+The rule reverts 79 of the cohort's 481 kept rebuilds, 62 of the new people's 316 and 29 of
+Oral real's 204, at a cost of one NC each, and Oral real keeps line 3 (purity 0.8628 against
+the pair's 0.8451): within "a few NC", so round 1 is kept (commit c9c20fa,
+`reassemble_skip_completeness` 96 and `reassemble_skip_contamination` 2). It skips 23% of the cohort's pairs, far
 from the 3.4× line 4 needs, so round 2's probe decides the speed.
+
+### Line 3, Oral real (job `20261226t114419z-e077-valoral`, C3D, truth)
+
+Run `20261226T114956Z-2f728f` (`E077-oral-reasm-s20`) against `20261226T192618Z-a3cef1`
+(`E077-oral-pre-s20`):
+
+| | Paired default | With reassembly | Change | Line 3 |
+| --- | ---: | ---: | ---: | --- |
+| Truth NC | 71 | 71 | 0 | ≥ pair − 2 |
+| bp-weighted purity | 0.8451 | **0.8647** | **+0.0196** | ≥ pair − 0.01 |
+| MQ | 104 | 111 | +7 | |
+| Q | 87.26 | 91.50 | +4.9% | |
+
+**Line 3 holds:** purity rises by two points, NC is unchanged and MQ rises by 7. 281 targets,
+204 rebuilds kept; the stage took 397 min against 56 for the rest of the run (CAMI II's noisy
+reads make SPAdes slow).
+
+The run logged an assigned fraction of 0.463 against 0.624. That was the harness, not the bins:
+truth's total counted the 462 Mbp of rebuilt contigs on top of the assembly's 1,400 Mbp. On the
+assembly alone the run bins 861.7 Mbp against the pair's 872.9 Mbp (0.616 against 0.624,
+−1.3% of binned bp). The harness now counts only the dataset's own contigs (commit c9c20fa);
+rescored with it on the Mac (`20261226T194544Z-661b67`, `E077-oral-reasm-s20b`) the run gives
+the same NC, MQ, Q and purity and an assigned fraction of 0.616.
+
+**All three recovery lines hold; line 4 fails.** By the rule this is "modify": the stage stays
+an option (`reassemble: own`) unless speed round 2 makes it fast enough.
+
+### Cost so far
+
+Google's billing catalog (us-central1 Spot, 2026-12-26): C3D $0.00707 per vCPU-hour and
+$0.000951 per GiB-hour; N2D $0.01525 and $0.002043, about twice C3D.
+
+| Jobs | Machine | Hours | Cost |
+| --- | --- | ---: | ---: |
+| Ceiling probes (`probe`, `probe2`, `probe3`, `cm2plus`) | c3d-standard-16 | 4.4 | $0.78 |
+| New people's assemblies and depth (`newppl`) | n2d-standard-16 | 7.3 | $2.72 |
+| Cohort validation (`val`) | c3d-highmem-16 | 10.1 | $2.37 |
+| New people's validation (`valnew`, `valnew2` stopped, `valnew3`) | n2d-highmem-16 | 13.2 | $6.65 |
+| Oral real's validation (`valoral`) | c3d-highmem-16 | 7.7 | $1.81 |
+| Round 1 scoring (`round1`) | n2d-highmem-16 | 0.85 | $0.43 |
+| Job disks (pd-balanced and pd-standard) | | | about $0.8 |
+| **Total** | | | **about $15.5** |
+
+The approved budget was $12.5. The overrun comes from the N2D jobs: I priced them as if they
+cost what C3D does, and the N2D VM's standard disk also made its assemblies slow. The second
+VM was used because C3D's quota (24 vCPUs) allows only one 16-vCPU job at a time.
