@@ -442,3 +442,33 @@ $0.000951 per GiB-hour; N2D $0.01525 and $0.002043, about twice C3D.
 The approved budget was $12.5. The overrun comes from the N2D jobs: I priced them as if they
 cost what C3D does, and the N2D VM's standard disk also made its assemblies slow. The second
 VM was used because C3D's quota (24 vCPUs) allows only one 16-vCPU job at a time.
+
+### A pair limit, simulated (2026-12-27; the limit was chosen after seeing the results)
+
+Another session tested a third lever on the existing runs: rebuild only targets with at most
+500,000 (or 1 million) read pairs, on top of the skip rule; larger targets keep their original
+bins. SPAdes' time grows with pairs, so the few largest targets set the stage's tail. It is a
+simulation: rebuilt bins above the limit revert to the originals, whose scores are known.
+
+| Limit, with the skip rule | Cohort NC (held-out) | Cohort MQ / Q | Cohort stage, projected | Oral real (truth) |
+| --- | ---: | ---: | ---: | --- |
+| None (round 1) | 346 (206) | 534 / 433.41 | 226–234 min | NC 70, purity 0.8628 (`20261226T194110Z-285e72`) |
+| 1 M pairs | 346 (206) | 534 / 433.30 | 197–206 min | NC 70, purity 0.8615, ~291 min (`20261227T015231Z-5e5e16`) |
+| 500 k pairs | 343 (206) | 535 / 431.78 | 138–148 min | NC 70, purity 0.8500, ~154 min (`20261227T015231Z-57ef81`) |
+
+The cohort's rows come from the per-bin CheckM2 rows of `20261226T014145Z-5359bc` and its pair
+`20261226T185430Z-59bb7e`, and its times from a fit of SPAdes' seconds to pairs (the cohort run
+predates per-target timing; intercepts 0–60 s); they are not runs of their own. Oral real's
+two rows are `binbench eval` runs of the simulated bins. At 500 k pairs Oral real keeps only a
+quarter of the purity gain (0.8500 against the pair's 0.8451 and the full stage's 0.8647).
+Because the limit was picked after these numbers were read, it cannot pass a rule on these
+samples; it is a candidate for fresh data only. Speed round 2's probe (above) is the
+pre-registered test.
+
+### What this stage is, and is not
+
+Per-bin reassembly is a step after binning (MetaWRAP's reassemble_bins does the same with
+SPAdes); any binner's bins could go through it. Its gains therefore do not show that our
+binning beats SemiBin2's: a fair head-to-head is either both binners without the stage, or both
+with it. Every comparison with SemiBin2 reports the binner without the stage, and the stage's
+gain separately.
