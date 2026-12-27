@@ -51,3 +51,4 @@ encoder_members: 2               # two models per sample (seeds seed and seed + 
 reassemble: own                  # E077: each bin rebuilt from its own sample's reads (--reads)
 reassemble_min_completeness: 50  # bins our markers rate at least this complete are rebuilt
 reassemble_max_coverage: 100     # a bin's read pairs thinned to 100 times its length
+reassemble_kmers: auto           # SPAdes' own k-mer rounds (the default became 21,77 in D061)

@@ -1,6 +1,7 @@
 # E077 — Reassembling near-miss bins from their own reads
 
-Status: running (2026-12-25) · Branch: `exp/E077-reassembly`
+Status: done (2026-12-28): modify; per-bin reassembly ships as an option (`reassemble: own`) with
+speed round 2's recipe as its default (D061) · Branch: `exp/E077-reassembly` (merged)
 Datasets: `prjna820119-megahit` (the real cohort, CheckM2), `cami2-oral-megahit` (truth; purity
 guard, D051); for the final check, new people from the cohort (a new card) and new seeds
 
@@ -519,3 +520,49 @@ Next, by the rule: the round-2 validation of D, which needs the owner's OK. Putt
 in the default would also lengthen every milestone run by about 0.8–1.3× the binner's own
 time, which the milestone's reserve (sized for the default without the stage) does not cover.
 
+## Decision (2026-12-28): an option with the faster recipe; no round-2 validation (D061)
+
+The owner chose not to fund the round-2 validation (about $1.1): the credits left are reserved for
+the M3 milestone and storage. So the stage stays what line 4's failure made it, an option, and
+round 2's recipe D becomes the option's default (`reassemble_kmers: "21,77"`,
+`reassemble_max_coverage: 50`). `configs/e077-reasm-s20.yaml` now pins SPAdes' own rounds
+(`reassemble_kmers: auto`), so the validation runs stay reproducible.
+
+**What is measured, and what is not.**
+- *Recovery (recipe A, seed 20, measured):* cohort 315 → 347 NC (+10%), six new people 213 → 233,
+  Oral real NC 71 → 71 at purity 0.8451 → 0.8647; MQ and Q up everywhere. With the skip rule,
+  one NC less on each.
+- *Recipe D (measured on the probe only):* the same 218 bins of three cohort samples give
+  NC 142, MQ 215, Q 173.17 against A's 141, 211, 170.58, in 43% of A's SPAdes CPU time. D was
+  never run on the whole cohort, the new people or Oral real.
+- *Time on the cohort (8 samples, 16 vCPUs):*
+
+  | | Binner (encoder and clustering) | Reassembly | Total |
+  | --- | ---: | ---: | ---: |
+  | Off (the default) | 123 min | — | 123 min |
+  | Recipe A, per-sample pools (measured, line 4) | 123 min | 413 min | 536 min |
+  | Recipe D with the skip rule, one pool (projected) | 123 min | 103–160 min (best guess about 130) | 226–283 min |
+
+  The range comes from "How far to trust the projection" above. The 123 minutes start from cached
+  markers and existing depth files. SemiBin2 took 171 minutes on the same data.
+
+**Speed levers considered and not taken.**
+- *Rebuilding only bins at least 80% complete* would save about a fifth of SPAdes' time on the
+  probe (bins starting at 50–80% by our markers hold 21% of it and none became NC by our
+  markers), but our markers saw +9 NC where CheckM2 saw +18, so they do not show which rebuilds
+  matter, and those bins can still gain MQ quality. The owner declined it.
+- *Reusing the depth step's mapping* (the stage's mapping is about 25 of D's projected 103
+  minutes). Not quality-neutral by construction: `binner depth` maps each sample's reads to the
+  concatenation of every sample's assembly and keeps only each read's tied-best placements
+  (`--st 1.0`), while the stage needs each pair's alignment to its own sample's contigs. Pairs
+  whose best placement lies in another sample's assembly, which are most often pairs across the
+  own assembly's breaks and gaps (exactly the pairs a rebuild joins contigs with), would drop
+  out. Worth measuring for free on one sample (the overlap of the two pair sets per bin) before
+  building it; deferred to after the release.
+- *A faster assembler than SPAdes* (for example MEGAHIT per bin): untested; it could lose the
+  gain.
+
+**What this experiment is.** A post-binning step that any binner's bins could use (as MetaWRAP's
+reassemble_bins), not an upgrade of the binning itself. Every comparison with other binners
+reports our binner without it and the stage's gain apart. Its cost was about $16.2 against an
+approved $12.5 (the cost table above).

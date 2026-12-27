@@ -260,10 +260,10 @@ class Config:
     taxonomy_recruit: bool = False  # E076: T-rec, label recruitment after the split
     reassemble: str = "off"  # E077: off | own (each bin rebuilt from its sample's reads; --reads)
     reassemble_min_completeness: float = 50.0  # our markers' completeness of bins to rebuild
-    reassemble_max_coverage: float = 100.0  # a bin's pairs thinned to this many times its length
+    reassemble_max_coverage: float = 50.0  # a bin's pairs thinned to this many times its length
     reassemble_skip_completeness: float = 96.0  # E077 round 1: bins our markers rate this
     reassemble_skip_contamination: float = 2.0  # complete and at most this contaminated: kept
-    reassemble_kmers: str = "auto"  # E077 round 2: SPAdes' k-mer rounds ("21,77"); auto: SPAdes'
+    reassemble_kmers: str = "21,77"  # E077 round 2 (D061): SPAdes' k-mer rounds; auto: SPAdes' own
     recruit: str = "off"  # E062: off | likelihood | learned (E063; fusion, then recruitment)
     recruit_min_contig_length: int = 500
     recruit_alpha: float = 0.02  # leave-one-bin-out false-accept rate per length band

@@ -34,6 +34,7 @@ cores are faster.
 | --- | ---: | ---: |
 | N2 | $0.0190 | $0.00254 |
 | C2D | $0.0142 | $0.00190 |
+| N2D (2026-12-26, E077) | $0.01525 | $0.002043 |
 | C3D | $0.0071 | $0.00095 |
 
 So a c3d-highmem-30 (30 vCPUs, 240 GB) costs about $0.44/hour, where an n2-highmem-32

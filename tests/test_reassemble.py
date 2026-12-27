@@ -77,7 +77,7 @@ def _fakes(com, contig_genome):
             for i in range(120):
                 yield from pair(f"{name}_{i}", name, 0, name, 1).splitlines(keepends=True)
 
-    def assembler(reads, work, threads):
+    def assembler(reads, work, threads, kmers=()):
         first = Path(reads).read_text().split("\n", 1)[0][1:].split("_")[0]
         genome = contig_genome[first]
         if genome == "gA":  # every contig of the genome, joined: all eight families
@@ -143,8 +143,9 @@ def test_reassemble_key_is_off_by_default_and_checked():
         Config(method="v0", reassemble="own", reassemble_skip_completeness=102)
     params = Config(method="v0", reassemble="own").reassemble_params()
     assert (params.skip_completeness, params.skip_contamination) == (96.0, 2.0)
-    assert params.kmers == ()
-    assert Config(method="v0", reassemble_kmers="21,77").reassemble_params().kmers == (21, 77)
+    assert (params.kmers, params.max_coverage) == ((21, 77), 50.0)  # D061: speed round 2's recipe
+    assert Config(method="v0", reassemble_kmers="auto").reassemble_params().kmers == ()
+    assert ra.ReassembleParams() == ra.ReassembleParams(kmers=(21, 77), max_coverage=50.0)
     for bad in ("20,77", "77,21", "21,x", "21,21"):
         with pytest.raises(ValueError):
             Config(method="v0", reassemble="own", reassemble_kmers=bad)
@@ -168,8 +169,14 @@ def test_v0_run_rebuilds_bins_from_reads(multisplit_community, multisplit_panel,
                                          monkeypatch):  # fmt: skip
     com = multisplit_community
     mapper, assembler = _fakes(com, _truth(com))
+    rounds = []
+
+    def recording(reads, work, threads, kmers=()):
+        rounds.append(kmers)
+        return assembler(reads, work, threads)
+
     monkeypatch.setattr(ra, "strobealign", mapper)
-    monkeypatch.setattr(ra, "spades", assembler)
+    monkeypatch.setattr(ra, "spades", recording)
     reads = tmp_path / "reads.tsv"
     reads.write_text("S1\ts1_1.fq\ts1_2.fq\nS2\ts2.fq\n")
     base = dict(method="v0", min_contig_length=1000, markers="test-panel", knn_k=10,
@@ -187,6 +194,7 @@ def test_v0_run_rebuilds_bins_from_reads(multisplit_community, multisplit_panel,
                  refs_dir=com["root"], separator="C", reads_path=reads)  # fmt: skip
     summary = result.stats["reassemble"]
     assert summary["targets"] >= 1 and "reassemble" in result.stats["seconds"]
+    assert rounds and set(rounds) == {(21, 77)}  # D061: SPAdes gets the default's two rounds
     assert (out / "bins-assembled.tsv").exists() and (out / "reassemble.json").exists()
     new = dict(read_fasta(out / "reassembled.fna"))
     binned = set((out / "bins.tsv").read_text().split())

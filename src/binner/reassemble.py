@@ -26,8 +26,10 @@ Method, per sample:
    at least `skip_completeness` complete and at most `skip_contamination` contaminated (E077's
    speed round 1: they hold 23% of the reads and almost none of the gains). Their pairs,
    thinned at random (seeded) to at most `max_coverage` times the bin's length in read
-   bases, go to SPAdes `--only-assembler` (MetaWRAP's `--careful` read correction took over
-   12 minutes a bin), one thread per job and as many jobs at once as threads, every sample's
+   bases (50 by default), go to SPAdes `--only-assembler` with the k-mer rounds `kmers`
+   (21 and 77 by default: speed round 2 kept the gain of SPAdes' own four rounds at 100x in
+   43% of the assembly time; MetaWRAP's `--careful` read correction took over 12 minutes a
+   bin), one thread per job and as many jobs at once as threads, every sample's
    bins in one pool, largest read set first; contigs of at least 1 kb are kept.
 5. The rebuilt version also keeps the original's contigs shorter than 1 kb that its contigs do
    not cover (under half their length aligned at 95% identity, minimap2): the rebuild drops
@@ -65,12 +67,12 @@ REVCOMP = str.maketrans("ACGTNacgtn", "TGCANtgcan")
 @dataclass(frozen=True)
 class ReassembleParams:
     min_completeness: float = 50.0
-    max_coverage: float = 100.0
+    max_coverage: float = 50.0  # E077 round 2 (D061); round 1 and the validations used 100
     min_bin_bp: int = 200_000
     seed: int = 0
     skip_completeness: float = 96.0  # above 100: no bin is skipped
     skip_contamination: float = 2.0
-    kmers: tuple[int, ...] = ()  # SPAdes' k-mer rounds; empty: SPAdes chooses (21, 33, 55, 77)
+    kmers: tuple[int, ...] = (21, 77)  # SPAdes' k-mer rounds (D061); empty: SPAdes' own 21-77
 
     def __post_init__(self) -> None:
         if not 0 <= self.min_completeness <= 100:
