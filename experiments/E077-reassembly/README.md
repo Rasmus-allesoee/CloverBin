@@ -436,8 +436,9 @@ $0.000951 per GiB-hour; N2D $0.01525 and $0.002043, about twice C3D.
 | New people's validation (`valnew`, `valnew2` stopped, `valnew3`) | n2d-highmem-16 | 13.2 | $6.65 |
 | Oral real's validation (`valoral`) | c3d-highmem-16 | 7.7 | $1.81 |
 | Round 1 scoring (`round1`) | n2d-highmem-16 | 0.85 | $0.43 |
-| Job disks (pd-balanced and pd-standard) | | | about $0.8 |
-| **Total** | | | **about $15.5** |
+| Speed round 2's probe (`kprobe`) | c3d-standard-16 | 3.6 | $0.62 |
+| Job disks (pd-balanced and pd-standard) | | | about $0.9 |
+| **Total** | | | **about $16.2** |
 
 The approved budget was $12.5. The overrun comes from the N2D jobs: I priced them as if they
 cost what C3D does, and the N2D VM's standard disk also made its assemblies slow. The second
@@ -472,3 +473,38 @@ SPAdes); any binner's bins could go through it. Its gains therefore do not show 
 binning beats SemiBin2's: a fair head-to-head is either both binners without the stage, or both
 with it. Every comparison with SemiBin2 reports the binner without the stage, and the stage's
 gain separately.
+
+### Speed round 2's probe: result (job `20261227t023246z-e077-kprobe`, c3d-standard-16, CheckM2)
+
+D10, D20 and D24, 218 targets, every target through all three configs. The probe's A
+reproduces the product's choices (0 of 218 differ). The same three samples score NC 124 before
+reassembly (`20261226T185430Z-59bb7e`) and 140 in the product's run (`20261226T014145Z-5359bc`).
+
+| Config | Run | NC | MQ | Q | Replaced | SPAdes CPU-h | Time vs A | Passes |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| A, the product | `20261227T054309Z-606bdf` | 141 | 211 | 170.58 | 184 | 19.85 | 1.00 | (reference) |
+| B, k 21,77, 100× | `20261227T055546Z-8389ca` | 140 | 214 | 172.13 | 177 | 10.33 | 0.52 | yes |
+| D, k 21,77, 50× | `20261227T060825Z-6ec443` | 142 | 215 | 173.17 | 177 | 8.58 | 0.43 | yes |
+
+The bars were NC ≥ 139, Q ≥ 168.88 and time ≤ 0.60. Both B and D pass; D is the fastest. The
+differences in NC, MQ and Q between the three are within the ±1–2 that SPAdes and CheckM2 vary
+between runs, so D keeps the whole gain on these samples (124 → 142) but is not shown to be
+better than A.
+
+Projection onto the cohort (`proj77.py`, fits on the probe's 218 targets, the skip rule's 458
+of 565 targets, largest-first on 16 workers, plus 37.8 min of mapping and markers):
+
+| Config | Fit (s + s per M pairs) | Cohort stage, with the skip rule | Without it |
+| --- | --- | ---: | ---: |
+| A | 18 + 1,201 | 188 min (misses 135) | 233 min |
+| B | 11 + 618 | 116 min (passes) | 139 min |
+| D | 46 + 373 | 103 min (passes) | 122 min |
+
+D passes the round's rule. A caution on the projection: for A it gives 188 min, where the
+simulation above gave 226–234 min; that simulation's per-target times came partly from the
+new people's N2D job, which ran slower per pair. The probe measured C3D on cohort samples, so
+it is the better basis, but only line 4 measured for real settles the time. With D the pair
+limit (chosen after seeing results) is not needed.
+
+Next, by the rule: the round-2 validation of D, which needs the owner's OK.
+
