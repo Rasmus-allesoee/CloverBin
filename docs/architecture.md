@@ -164,6 +164,22 @@ Two methods exist (`binner.pipeline`, chosen by the config's `method`):
   `multisplit`, and minimap2 (in the default environment). The run writes
   `taxonomy-recruits.tsv` (contig_id, bin_id), so the mode's bins without the
   recruiter are those bins minus that file.
+- **Per-bin reassembly** (`reassemble: own`, D061, E077; off by default,
+  `binner.reassemble`) runs last and needs a reads table (`binner run --reads`:
+  `sample<TAB>reads_1[<TAB>reads_2]`). strobealign maps each sample's reads to its
+  own contigs; pairs with a mate on a bin at NM up to the noise floor (the median
+  NM at MAPQ >= 20) + 5 are thinned to `reassemble_max_coverage` (50) times the
+  bin's length and assembled by SPAdes `--only-assembler` with the rounds in
+  `reassemble_kmers` (21,77), one thread per job, every sample's bins in one
+  largest-first pool. Bins under `reassemble_min_completeness` (50%) by our
+  markers, or at least `reassemble_skip_completeness` (96%) complete and at most
+  `reassemble_skip_contamination` (2%) contaminated, are left alone. The rebuild
+  (its contigs of at least 1 kb plus the original's uncovered contigs under
+  1 kb) replaces the bin when our markers' DAS Tool score is higher, or equal
+  with a higher N50. The run writes `bins-assembled.tsv` (the bins before the
+  stage), `reassembled.fna` (rebuilt contigs, ids `<sample><separator>R<k>.<n>`) and
+  `reassemble.json`. A generic post-binning step: comparisons with other binners
+  report the bins before it.
 - **Declared references:** files the binner may read that are not inputs, such
   as marker HMMs. They live in a refs folder: `binner run --refs`, or
   `$BINNER_REFS`, or for the harness `<data root>/refs`. Each is checked

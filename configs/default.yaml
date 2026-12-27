@@ -1,4 +1,6 @@
-# Current best (D055, 2026-12-23): E073's configuration, identical to configs/e073-val-pool.yaml:
+# Current best (D062, 2026-12-28): D055's configuration plus E076's short-fragment views
+# (encoder_fragments: 4; as configs/e076-frag-s8.yaml without its seeds). D055 (2026-12-23) was
+# E073's configuration, identical to configs/e073-val-pool.yaml:
 # v0 (D043) on features from binner.encoder, two contrastive encoders per sample trained with
 # in-batch negatives (NT-Xent, after COMEBin; E073) on each sample's own contigs from 1 kb, one
 # kNN graph and Leiden grid per encoder with all clusters in one candidate pool, the pooled
@@ -55,3 +57,4 @@ encoder_temperature: 0.1
 encoder_augment: true            # E071's depth augmentation on one view of each pair
 encoder_epochs: 400
 encoder_members: 2               # two models per sample (seeds seed and seed + 1)
+encoder_fragments: 4             # E076, D062: short-fragment views (1-2.5 kb) per training contig

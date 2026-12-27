@@ -508,16 +508,22 @@ first:**
     Metabuli's own species labels, T-rec takes the taxonomy mode to 334 NC on the cohort
     (default 323) and 79 on Oral real (70). Short-fragment views raise MQ and Q, not NC
     (modify).
-21. **The next recovery upgrade (E077, D059).** Chosen the same way, by evidence-limited
-    ceilings before building. Leading candidate: per-bin reassembly from every sample's reads
-    (the assembly stage; real assemblies lose most there, E066; the cohort's missing DNA is in
-    short contigs, E076), probed on near-miss bins of two cohort samples first. Alternative: a
-    light reference that labels short contigs well enough to bring T-rec into the default.
+21. **Per-bin reassembly (E077, D061: an option; D062: fragment views join the default).**
+    SPAdes rebuilds each finished bin from its own sample's reads: cohort 315 → 347 NC, six new
+    people 213 → 233, Oral real purity +0.02 at equal NC, but 413 minutes of stage time against
+    the binner's 123, so it ships as `reassemble: own` with two SPAdes rounds at 50x (43% of
+    the SPAdes time on the probe; about 103–160 minutes projected on the cohort). It is a
+    generic post-binning step. E076's fragment views were promoted by the owner's small-gains
+    rule (D062): MQ and Q up in every paired run, NC +2 and +6, no time cost.
 22. **The M3 milestone (last, D056, D059).** Once, on the default, starting by 2027-01-06 at
     the latest: the gold-standard suite on the encoder (each card's halves' depth mapped first;
     742 is D046's reference, reported, D051), the taxonomy mode with T-rec (the cohort and
     Oral real), marine real (holdout) and the sealed test sets from a clean commit, against
     E052's references. About $10 stays reserved for it.
+    *Being redesigned (2026-12-28, the owner):* the milestone ends M3 and v1, so it should place
+    the binner among today's tools, not only re-score our own suites. The proposal (real held-out
+    people against SemiBin2, COMEBin, VAMB, MetaBAT2 and GenomeFace; the sealed CAMI II test
+    sites against E052's baselines and published numbers) waits for the owner's OK in STATE.md.
 
 **How M3 runs.** As M2: the Mac and offline pools for the loop, Spot VM
 jobs only to check a winner on the multi-split dev sites. A config is

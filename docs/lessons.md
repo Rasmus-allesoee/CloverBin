@@ -1354,3 +1354,27 @@ do not prove an idea is bad in general.
   folder,** and never `filter-branch` with untracked copies you need: the rewrite checks out
   the new tree and deletes the files it dropped.
 
+## Per-bin reassembly on real data (E077, 2026-12-28)
+
+- **Rebuilding a finished bin from its own reads recovers genomes on real data.** SPAdes on the
+  pairs that map to a bin (NM up to the run's noise floor + 5, MetaWRAP's cut-off), kept when our
+  markers score the rebuild higher: cohort 315 → 347 NC, six new people 213 → 233, Oral real
+  purity +0.02 at the same NC. The rebuilt bins carry longer contigs and lower contamination.
+- **But it is a step after binning, not an upgrade of the binner.** Any binner's bins could go
+  through it (MetaWRAP's reassemble_bins does the same), so it says nothing about our binning
+  against SemiBin2's. Say so before spending on an upgrade (the owner's lesson; E077 used the
+  last upgrade credits on it).
+- **SPAdes' time is set by its k-mer rounds and read depth, not by its result.** Two rounds
+  (21, 77) at 50x kept the gain of SPAdes' own four rounds at 100x in 43% of the CPU time.
+  Read correction (`--careful`) cost over 12 minutes a bin.
+- **Per-pair speed measured on a probe does not carry to full runs.** Full runs were 1.4× (the
+  cohort, unexplained), 1.9× (an N2D VM whose standard disk left 40% of the CPU idle) and 3.7×
+  (CAMI II's error-rich reads) slower per pair than the probe's fit. Project from a probe on the
+  same machine, disk and data, and give a range.
+- **One pool for every sample's bins, largest first.** Per-sample pools left the last sample's
+  largest bin running alone on one of 16 cores for over an hour.
+- **The depth step's mapping cannot simply be reused.** It keeps each read's tied-best placements
+  over every sample's assembly, so pairs across the own assembly's breaks, the ones a rebuild
+  needs, can be missing from it.
+- **Price the machine family before the job.** N2D Spot costs about twice C3D per vCPU and per
+  GiB; pricing it as C3D took E077 to $16.2 against an approved $12.5.
