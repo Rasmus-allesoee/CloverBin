@@ -51,6 +51,7 @@ from collections.abc import Callable, Iterable, Mapping
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from contextlib import ExitStack
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 
 NM_ABOVE_FLOOR = 5
@@ -69,6 +70,7 @@ class ReassembleParams:
     seed: int = 0
     skip_completeness: float = 96.0  # above 100: no bin is skipped
     skip_contamination: float = 2.0
+    kmers: tuple[int, ...] = ()  # SPAdes' k-mer rounds; empty: SPAdes chooses (21, 33, 55, 77)
 
     def __post_init__(self) -> None:
         if not 0 <= self.min_completeness <= 100:
@@ -78,6 +80,9 @@ class ReassembleParams:
                              "reassemble_skip_contamination at least 0")  # fmt: skip
         if self.max_coverage <= 0:
             raise ValueError("reassemble_max_coverage must be positive")
+        ks = self.kmers
+        if any(k % 2 == 0 or not 11 <= k <= 127 for k in ks) or list(ks) != sorted(set(ks)):
+            raise ValueError("reassemble_kmers must be ascending odd k-mer sizes in [11, 127]")
 
 
 def read_reads_table(path: str | Path) -> dict[str, tuple[str, ...]]:
@@ -185,11 +190,14 @@ def select_pairs(path: Path, max_nm: int, max_pairs: int, seed: int, out: Path) 
     return len(records)
 
 
-def spades(reads: Path, work: Path, threads: int) -> list[str]:
-    """SPAdes --only-assembler on interleaved pairs; contigs of at least 1 kb."""
+def spades(reads: Path, work: Path, threads: int, kmers: tuple[int, ...] = ()) -> list[str]:
+    """SPAdes --only-assembler on interleaved pairs (k-mer rounds `kmers`, or SPAdes' own when
+    empty); contigs of at least 1 kb."""
     shutil.rmtree(work, ignore_errors=True)
     command = ["spades.py", "--only-assembler", "-t", str(threads), "-m", "32",
                "--12", str(reads), "-o", str(work)]  # fmt: skip
+    if kmers:
+        command += ["-k", ",".join(map(str, kmers))]
     with open(str(work) + ".log", "w") as log:
         code = subprocess.run(command, stdout=log, stderr=subprocess.STDOUT).returncode
     contigs: list[str] = []
@@ -270,7 +278,7 @@ def reassemble_bins(
 
     t_start = time.perf_counter()
     mapper = mapper or strobealign
-    assembler = assembler or spades
+    assembler = assembler or (partial(spades, kmers=params.kmers) if params.kmers else spades)
     work = Path(work_dir)
     work.mkdir(parents=True, exist_ok=True)
     only = next(iter(reads)) if len(reads) == 1 else None

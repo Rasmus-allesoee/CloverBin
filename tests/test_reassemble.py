@@ -143,6 +143,25 @@ def test_reassemble_key_is_off_by_default_and_checked():
         Config(method="v0", reassemble="own", reassemble_skip_completeness=102)
     params = Config(method="v0", reassemble="own").reassemble_params()
     assert (params.skip_completeness, params.skip_contamination) == (96.0, 2.0)
+    assert params.kmers == ()
+    assert Config(method="v0", reassemble_kmers="21,77").reassemble_params().kmers == (21, 77)
+    for bad in ("20,77", "77,21", "21,x", "21,21"):
+        with pytest.raises(ValueError):
+            Config(method="v0", reassemble="own", reassemble_kmers=bad)
+
+
+def test_spades_passes_kmer_rounds_only_when_set(tmp_path, monkeypatch):
+    commands = []
+
+    def fake_run(command, **kwargs):
+        commands.append(command)
+        return ra.subprocess.CompletedProcess(command, 1)
+
+    monkeypatch.setattr(ra.subprocess, "run", fake_run)
+    assert ra.spades(tmp_path / "r.fq", tmp_path / "w", 1) == []
+    assert ra.spades(tmp_path / "r.fq", tmp_path / "w", 1, kmers=(21, 77)) == []
+    assert "-k" not in commands[0]
+    assert commands[1][-2:] == ["-k", "21,77"]
 
 
 def test_v0_run_rebuilds_bins_from_reads(multisplit_community, multisplit_panel, tmp_path,

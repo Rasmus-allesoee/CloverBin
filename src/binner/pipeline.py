@@ -123,8 +123,20 @@ REASSEMBLE_KEYS = (
     "reassemble_max_coverage",
     "reassemble_skip_completeness",
     "reassemble_skip_contamination",
+    "reassemble_kmers",
 )
 REASSEMBLE_MODES = ("off", "own")  # E077: own = each bin rebuilt from its own sample's reads
+
+
+def _kmer_list(text) -> tuple[int, ...]:
+    """reassemble_kmers ("auto" or comma-separated sizes such as "21,77") as a tuple; () = auto."""
+    text = str(text).strip()
+    if text == "auto":
+        return ()
+    try:
+        return tuple(int(k) for k in text.split(","))
+    except ValueError:
+        raise ValueError("reassemble_kmers must be 'auto' or comma-separated integers") from None
 POOLED_MODES = ("off", "joint")
 FEATURE_MODES = ("v0", "file", "encoder")  # E071: v0's own, a file's; E072: binner.encoder
 ENCODER_KEYS = (
@@ -251,6 +263,7 @@ class Config:
     reassemble_max_coverage: float = 100.0  # a bin's pairs thinned to this many times its length
     reassemble_skip_completeness: float = 96.0  # E077 round 1: bins our markers rate this
     reassemble_skip_contamination: float = 2.0  # complete and at most this contaminated: kept
+    reassemble_kmers: str = "auto"  # E077 round 2: SPAdes' k-mer rounds ("21,77"); auto: SPAdes'
     recruit: str = "off"  # E062: off | likelihood | learned (E063; fusion, then recruitment)
     recruit_min_contig_length: int = 500
     recruit_alpha: float = 0.02  # leave-one-bin-out false-accept rate per length band
@@ -372,6 +385,7 @@ class Config:
             seed=self.seed,
             skip_completeness=float(self.reassemble_skip_completeness),
             skip_contamination=float(self.reassemble_skip_contamination),
+            kmers=_kmer_list(self.reassemble_kmers),
         )
 
     def uses_taxonomy(self) -> bool:
