@@ -1,66 +1,61 @@
-# State — 2026-12-25
+# State — 2026-12-28
 
 Overwrite this file at the end of every session. Aim for about 60 lines, but
 never drop useful, valid information to meet it (AGENTS.md).
 
-**E076 is done (D060): the taxonomy mode recruits with its own labels.** Merged to `main`.
-- *T-rec* (`binner.taxrecruit`, `taxonomy_recruit: true` in `configs/taxonomy.yaml`): after
-  the genus split, each unbinned contig joins the nearest bin of its sample that shares its
-  Metabuli species, unless it repeats the bin's markers, depth or sequence, or most of its
-  neighbours lie elsewhere. Paired on seed 8: cohort 334 against 322 NC (held out 203 against
-  200, MQ +20, Q +2.6%), Oral real 79 against 75 at purity −0.004; 1.4 minutes. minimap2 is
-  now in the default environment.
-- *The default is unchanged:* every truth-free recruiter failed Oral real's strain guard.
-- *Short-fragment views* (`encoder_fragments`, off): modify; MQ and Q up, NC within the seed
-  spread (cohort +2).
-- E076 cost about $2.7 of its $8 (three C3D Spot jobs; one crashed in the run statistics after
-  the stage, fixed in `d6337eb` with a test that forces a recruit).
+**E077 is done (D061) and merged; fragment views join the default (D062).**
+- *Per-bin reassembly* (`reassemble: own`, off by default; `binner run --reads`): SPAdes rebuilds
+  each bin from its own sample's reads. Measured with SPAdes' own rounds (seed 20): cohort
+  315 → 347 NC, six new people 213 → 233, Oral real purity +0.02 at equal NC. The stage took
+  413 min against the binner's 123, so it is an option, with speed round 2's recipe as its
+  default (k 21,77 at 50x: the probe's gain in 43% of the SPAdes time; about 103–160 min
+  projected on the cohort, never measured on a whole dataset). A generic post-binning step:
+  comparisons with other binners report the bins before it. E077 cost about $16.2 ($12.5
+  approved; N2D priced as C3D).
+- *Fragment views* (`encoder_fragments: 4`) are now in `configs/default.yaml` and
+  `configs/taxonomy.yaml`, by the owner's small-gains rule (D062): MQ and Q up in every paired
+  run, NC +2 (cohort) and +6 (Oral real), no time cost. Post hoc against E076's own rule.
 
 ## Where we are
 
-**M3 is open (plan.md, D031).** Twenty-four experiments are done in this repo's M3.
-- E053–E069 (D032–D049): selection, recruitment, the virtual co-assembly, real assemblies as
-  a tier, references allowed, the genus split as `configs/taxonomy.yaml`.
-- E070 (D050): on a real gut cohort SemiBin2 beat the old default 265 to 221 (representation).
-- E071–E073 (D051–D055): our contrastive encoder, as a product stage, then two in-batch encoders
-  per sample pooled as candidates: cohort 325 NC in 123 minutes.
-- D056: recovery upgrades first; the M3 milestone once at the end (about $10 reserved; it
-  starts by 2027-01-06 at the latest).
-- **E074 (D057) and E075 (D058): cleaning dropped.** CheckM2 cannot judge contig removal (a
-  perfect ordering stops at 73–75 NC on Oral real where exact removal gives 93), and no
-  evidence separates the leftover look-alike contamination (supervised AUC at most 0.80 with
-  the assembly graph, amino-acid usage, protein hits and Metabuli labels). Kept as tools:
-  `checkm2-counts` (CheckM2 from per-contig counts in seconds) and MEGAHIT's graph rebuilt
-  from final contigs.
-- **E076 (D060): T-rec for the taxonomy mode, kept** (above).
+**M3 is open (plan.md, D031); its milestone (target 22) is the last step and is being redesigned.**
+- E053–E069: selection, recruitment, the virtual co-assembly, real assemblies as a tier,
+  references allowed, the genus split as `configs/taxonomy.yaml`.
+- E070 (D050): on the real gut cohort SemiBin2 beat the old default 265 to 221.
+- E071–E073 (D051–D055): our contrastive encoder: cohort 325 NC in 123 minutes.
+- E074, E075 (D057, D058): cleaning dropped (no evidence separates look-alike contamination).
+- E076 (D060): T-rec in the taxonomy mode. E077 (D061): reassembly as an option. D062: views.
 
 **Configs.**
-- **`configs/default.yaml` (= `e073-val-pool.yaml`, D055):** v0 on `features: encoder` with
-  `encoder_loss: ntxent`, `encoder_members: 2`, `ensemble: pool`, 400 epochs, augmentation;
-  Leiden resolutions [1, 5, 10, 30, 50]; the pooled pass; `recruit: learned`. Needs
-  `--split-depth` (README).
-- **`configs/taxonomy.yaml` (D049, D060):** the default plus `taxonomy_split: genus` and
+- **`configs/default.yaml` (D062):** v0 on `features: encoder` (`encoder_loss: ntxent`, two
+  members pooled, 400 epochs, augmentation, `encoder_fragments: 4`); Leiden [1, 5, 10, 30, 50];
+  the pooled pass; `recruit: learned`. Equal to `configs/e076-frag-s8.yaml` apart from seeds.
+  Needs `--split-depth` (README).
+- **`configs/taxonomy.yaml` (D049, D060, D062):** the default plus `taxonomy_split: genus` and
   `taxonomy_recruit: true` (a test keeps them equal otherwise). Needs a taxa file.
-- `configs/e072-promote.yaml` is D054's default (A0); `configs/e066.yaml` the pre-encoder one.
+- `configs/e077-reasm-s20.yaml`: E077's validation: the D055 default, seed 20, reassembly with SPAdes' own rounds at 100x.
 
-**Results** (NC; reference-assisted apart):
+**Results** (NC; seed 8 unless noted; reference-assisted apart):
 
-| Site | Old default (D046) | Taxonomy on old (D049) | SemiBin2 | **Default (D055)** | **Taxonomy mode (D060)** |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Real gut cohort, 8 samples (CheckM2) | 221 | 242 | 265 | **325** (323 with seed 8) | **334** (seed 8) |
-| Oral, real assembly (purity guard) | 73 | 80 | 41 | **75** (70 with seed 8) | **79** (seed 8) |
-| Marine, real assembly (holdout) | 90 | 89 | not run | not run | not run |
-| Gold-standard suite | 742 | 751 | 431 | not run (milestone) | not run (milestone) |
+| Site | SemiBin2 | Default D055 | **Default D062** | Taxonomy mode (D060, on D055) |
+| --- | ---: | ---: | ---: | ---: |
+| Real gut cohort, 8 samples (CheckM2) | 265 | 323 (325 seed 0) | **325** (`20261224T232119Z-df8f67`) | 334 |
+| Oral, real assembly (truth) | 41 | 70 (75 seed 0) | **76** (`20261225T025122Z-69dc1e`) | 79 |
+| Six new people (CheckM2, seed 20) | not run | 213 | not run | not run |
+| Test sites, gold-standard suite, marine | E052's | not run | milestone | milestone |
 
-Seed 8 runs (E076): the default `20261224T204607Z-f07d36` and `20261225T015454Z-2bf3f5`; the
-mode `20261225T062408Z-09960c` and `20261225T055529Z-8767b8`. The genus split alone no longer
-adds cohort NC on the encoder (322), but raises MQ, Q and Oral real's purity.
-
-**Speed** (16 vCPUs, markers cached): cohort encoder 65 + binner 58 minutes; Oral real 30 + 26.
-T-rec adds 1.4 and 0.6 minutes. SemiBin2 took 171 minutes on the cohort.
+**Speed** (16 vCPUs, markers cached): cohort encoder 65 + binner 58 minutes (D062: 121.5 in
+all); Oral real 30 + 26. SemiBin2 took 171 minutes on the cohort. Reassembly adds 103–160
+minutes on the cohort (projected).
 
 ## Tools and data
 
+- **E077 (`experiments/E077-reassembly/`):** `reasm77.py` and `plus77.py` (ceiling probes),
+  `val77.py` and `sum77.py` (validation scoring and summaries), `sim77.py` (the pair-limit and
+  skip-rule simulations), `kprobe77.py` (speed round 2: SPAdes recipes on the product's own read
+  sets), `proj77.py` (stage-time projection: fit seconds to pairs, largest-first pool),
+  `vm-e077.sh` and `vm-e077v.sh` (VM steps; `kprobe`). The probe's per-bin data is in
+  `scratch/e077/kprobe/probe.json`.
 - **E076 (`experiments/E076-recovery/`; `pixi run -e ml`):** `rec76.py` (recruiter ceilings),
   `enc76.py` (encoder trainings with fragment views, `--seed`), `chim76.py` (T-rec's arms),
   `prod76.py` (the product's recruiter on lib74 data), `score76.py`, `vm-e076.sh` (steps
@@ -86,55 +81,63 @@ T-rec adds 1.4 and 0.6 minutes. SemiBin2 took 171 minutes on the cohort.
   test cards have none yet.
 - **Downloads to the Mac:** use `gcloud storage cat URL > file` for files over about 50 MB;
   `gcloud storage cp` stalls on this connection (sliced downloads).
-- **Run log:** `results/runs.jsonl` (128 lines, 0.66 MB) plus closed parts
+- **Run log:** `results/runs.jsonl` (144 lines, 0.70 MB) plus closed parts
   `runs-2026-11.jsonl` and `runs-2026-12a.jsonl`; `binbench` reads them all. Close a new part
   before the active file passes 1 MB.
 
 ## Cloud
 
 - **VMs, both TERMINATED, no job disks:** `dl-binner-cpu` (us-central1-a) and `dl-binner-c3d`
-  (us-central1-f; C3D Spot c3d-highmem-16, about $0.24/h). Two 30 GB boot disks remain.
-- **Spend:** E076 about $2.7; E075 none (Mac only); E074 about $0.2; E073 about $3.3. **Standing:** the bucket (about
-  $11/month) and the boot disks ($4.20/month).
-- **Credits until 2027-01-12.** About $10 reserved for the M3 milestone (last, D059; it starts
-  by 2027-01-06 at the latest). The rest goes to recovery upgrades (recent ones cost $4–8).
+  (us-central1-f; C3D Spot). Two 30 GB boot disks remain. GPU quota: one T4 or L4 (Spot
+  allowed); COMEBin has a CUDA environment (`scripts/gcp.sh run --gpu`).
+- **Bucket:** about 504 GiB under `binner/` (reads 342 GiB, public mirrors of CAMI and SRA;
+  runs 97 GiB; prepared datasets 61 GiB), about $11/month, plus boot disks $4.20/month.
+- **Credits end 2027-01-12.** What is left covers the milestone (about $10) and storage only; no
+  other VM spend. After that the trial ends and the bucket goes with it unless the owner
+  upgrades: before then, choose which prepared datasets to copy to the owner's new Mac
+  (downloads cost about $0.12/GB; the public reads can be fetched again from CAMI and ENA).
+- **Free compute after the credits:** the owner's MacBook Pro (M5 Pro, 48 GB) from 2027-01-05,
+  and Kaggle (30 GPU-hours a week; less stable).
 
-## Next step
+## Next step: the M3 milestone as a placement benchmark (needs the owner's OK of the design)
 
-E077, the next recovery upgrade (plan.md target 21; D059), chosen by its evidence-limited
-ceiling; the milestone (target 22) follows by 2027-01-06. Leading candidate: per-bin
-reassembly from every sample's reads, the assembly stage no experiment has touched on real
-data (E066: most real-assembly loss is there; E076: the cohort's missing DNA is in short
-contigs). The reads are mirrored in `binner/reads/` (the cohort in `prjna820119/`).
+The owner wants the milestone, the end of M3 and v1, to show where the binner stands among
+today's tools. Proposal (E078), about $5–6 of the $10, leaving room for one rerun:
+1. **Real, held out: the six new people** (`prjna820119-megahit-n6`; never used to design the
+   binner), every tool on the same contigs and depth, CheckM2 1.1.0: our default, SemiBin2,
+   COMEBin (GPU; needs sorted BAMs from the mirrored reads), VAMB, MetaBAT2, and GenomeFace if
+   it installs. NC, MQ, Q, runtime and memory. One C3D job (about $3) and one Spot GPU job
+   (about $2).
+2. **CAMI II's sealed test sites** (Airways, Urogenital; truth), from a clean commit with
+   `--milestone`: our default (halves' depth mapped first) against E052's SemiBin2, VAMB and
+   MetaBAT2 on the same contigs; COMEBin, GenomeFace and TaxVAMB as published numbers, labelled.
+3. **Dev results already measured** (cohort, Oral real), reported as dev. Cheap extras if money
+   remains: VAMB and MetaBAT2 there, and TaxVAMB (VAMB 5.0.4) against our taxonomy mode with the
+   same Metabuli labels on the cohort.
+4. **Dropped from the old plan:** re-running the gold-standard dev suite and marine (both tiers):
+   costly, and they show design sets or a non-human site rather than placement.
+Then the v1.0 release: README (install, quick start, honest results and runtimes, limits),
+license, version tag, GitHub release, PyPI and Bioconda (the owner approved publishing there,
+2026-12-28). After it, on the new Mac (free): reassembly's real time, the depth-mapping reuse
+check (E077's note), and further work.
 
-> Start M3's next experiment in the binner repo: E077, the next recovery upgrade (plan.md
-> target 21; D059). By sending this prompt the owner approves up to $8 of Spot VM time (C3D).
-> Downloads of public tools, databases, model weights and datasets need no OK. Read STATE.md,
-> AGENTS.md, docs/lessons.md (E066, E067, E070–E076), D055–D060 in docs/decisions.md, and
-> E076's note.
+> Start the M3 milestone in the binner repo: E078, a placement benchmark for v1 (plan.md target
+> 22; D061, D062). By sending this prompt the owner approves the design in STATE.md and up to
+> $8 of Spot VM time (C3D, plus one Spot T4 or L4 for COMEBin and GenomeFace). Downloads of
+> public tools, databases, model weights and datasets need no OK. Read STATE.md, AGENTS.md,
+> docs/benchmarks.md, D044–D062 in docs/decisions.md, E052's and E070's notes, and the cards of
+> `prjna820119-megahit-n6`, `cami2-airways` and `cami2-urogenital`.
 >
-> The default (D055) gives the real cohort 323–325 NC and Oral real 70–75; the taxonomy mode
-> with T-rec (D060) 334 and 79. Recruiters for the default cannot be made strain-safe without
-> labels (E076), and cleaning has no evidence (E074, E075). The stage no experiment has
-> touched on real data is assembly: on CAMI's real assemblies most of the loss is there (E066),
-> and the cohort's missing DNA sits in short contigs (E076). Find out whether reassembly
-> recovers genomes, and build it if it does.
->
-> 1. Shortlist candidates with a short research audit that looks beyond binners: per-bin
->    reassembly from the bin's reads in every sample (MetaWRAP's reassemble_bins, targeted
->    assemblers, read recruitment by the bin's contigs and their mates), and any stronger
->    idea; also a light reference that labels short contigs well enough to bring T-rec into
->    the default. Say where each one's genomes are lost now and how many.
-> 2. Write experiments/E077-... with the bar a ceiling must clear before the checks run.
-> 3. Measure ceilings cheaply first: reassembly on the near-miss bins (CheckM2 70–90%
->    complete, < 5% contaminated) of two cohort samples in one self-stopping Spot job,
->    scored by CheckM2 before and after, with Oral real's truth (contigs labelled by
->    alignment, E066) as the purity check; the light reference by T-rec with its labels.
->    If no candidate clears the bar, stop and report.
-> 4. Build the best candidate behind a config key, with a keep/change/drop rule written before
->    the runs: the held-out cohort gain with new seeds decides, with Oral real's purity guard.
-> 5. Apply the rule, write the verdict, docs and STATE, commit, merge, push, and recommend the
->    next upgrade or the milestone (it starts by 2027-01-06).
+> 1. Write experiments/E078-... with the protocol before any run: tools, versions and their
+>    documented settings; the same contigs, depth and evaluator for every tool; which numbers
+>    are headline (NC), which secondary (MQ, Q, purity, runtime, memory); how published numbers
+>    are labelled; and what a failed baseline run means (rerun once, else report it failed).
+> 2. Preflight every VM step's inputs and time budget (memory: VM job preflight), then run the
+>    CPU job and the GPU job, each self-stopping, with one waiter each and pace checks at every
+>    stage boundary.
+> 3. Open the test sites once, from a clean commit, with `--milestone`.
+> 4. Write the results tables, the note, docs and STATE; commit, push; then prepare the v1.0
+>    release (README, license, version, GitHub release, PyPI, Bioconda).
 >
 > Follow AGENTS.md's hard rules: sealed test data, truth never in `src/binner`, run ids for every
 > number, Spot jobs that stop themselves, and ask before spending beyond the approval.

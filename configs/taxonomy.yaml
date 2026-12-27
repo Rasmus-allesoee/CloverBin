@@ -55,5 +55,6 @@ encoder_temperature: 0.1
 encoder_augment: true            # E071's depth augmentation on one view of each pair
 encoder_epochs: 400
 encoder_members: 2               # two models per sample (seeds seed and seed + 1)
+encoder_fragments: 4             # E076, D062: short-fragment views (1-2.5 kb) per training contig
 taxonomy_split: genus            # E069: the reference-assisted mode (D049)
 taxonomy_recruit: true           # E076: T-rec, label recruitment after the split (D060)

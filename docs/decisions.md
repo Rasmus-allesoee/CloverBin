@@ -4,6 +4,62 @@ Newest first. Record decisions that change direction, defaults or rules: the
 decision, why, the alternatives considered, and when to revisit. Numbering
 continues from dl_binner's D016, so every D-number is unique across both repos.
 
+## D062 — 2026-12-28: short-fragment views join the default; small, consistent gains count (the owner)
+
+**Decision.**
+- `encoder_fragments: 4` joins `configs/default.yaml` and `configs/taxonomy.yaml` (E076): each
+  training contig of the encoder gets four fixed 1-2.5 kb fragment views, their depth re-sampled
+  at the fragment's length each epoch. The new default equals `configs/e076-frag-s8.yaml` apart
+  from its seeds.
+- *Rule from now on (the owner):* a cheap change that raises MQ and Q in every paired run,
+  loses no NC on any tier and costs no more than a few per cent of run time may be promoted even
+  when its NC gain is within the seed spread. Small gains that recover different genomes add up;
+  rejecting them one by one throws that away.
+
+**Why.**
+- *Every paired run gained quality:* MQ +8, +10 (two Mac probes) and +6 (the cohort on the VM,
+  seed 8), Q up in all three; assigned fraction +1.2 points on the cohort.
+- *NC never fell on a tier:* cohort 325 against 323 (held out 197 against 196), Oral real 76
+  against 70 at purity −0.002; the two probes +5 and −2. That meets AGENTS.md's promotion rule
+  (wins NC on the dev suite overall, loses no large amount anywhere).
+- *It costs nothing:* the cohort took 121.5 minutes against 123.4.
+- *It is post hoc:* E076's stricter pre-registered rule said "modify" (NC +6 or MQ +10 or Q +1%
+  needed), and the owner decided after seeing the results. Recorded so, not hidden.
+
+**Alternatives.** Keep it off (the default loses a consistent quality gain); a fresh-seed check
+with T-rec first (no credits; the two keys act at different stages, the encoder and after the
+split).
+
+**Revisit** if the M3 milestone shows the views losing NC or purity on a site they were never
+tried on (the gold-standard sites, the test sites).
+
+## D061 — 2026-12-28: per-bin reassembly is an option, with two SPAdes rounds at 50x (E077)
+
+**Decision.**
+- `reassemble: own` (`binner.reassemble`) stays off by default: each finished bin's part in one
+  sample is rebuilt by SPAdes from the read pairs that map to it, and replaces the original when
+  our markers score it higher. Users turn it on with a reads table (`binner run --reads`).
+- Its default recipe becomes speed round 2's D: `reassemble_kmers: "21,77"` and
+  `reassemble_max_coverage: 50`, with round 1's skip rule (bins our markers rate at least 96%
+  complete and at most 2% contaminated are not rebuilt).
+- No round-2 validation run (about $1.1): the owner keeps the credits for the M3 milestone.
+
+**Why.**
+- *Recovery is real on real data* (recipe A, seed 20): cohort 315 → 347 NC, six new people
+  213 → 233, Oral real purity +0.02 at the same NC; MQ and Q up on all three.
+- *Line 4 failed:* the stage took 413 minutes against the binner's 123. Recipe D keeps the gain
+  on the probe's 218 bins (NC 142 against 141) in 43% of the SPAdes time and projects to
+  103–160 minutes on the cohort; only a full run settles that, so the stage cannot be the default.
+- *It is a generic post-binning step:* any binner's bins could go through it, so it shows nothing
+  about our binning against SemiBin2's. Comparisons report the binner without it.
+
+**Alternatives.** Recipe A as the option (2.3 times slower for the same result on the probe);
+the post-hoc 500k pair limit (not needed with D); reusing the depth step's mapping (not
+quality-neutral: the depth mapping keeps only tied-best placements across samples; E077's note).
+
+**Revisit** when D's time and gain are measured on a whole dataset (free on the owner's new Mac
+from January), and before claiming the stage's numbers in a release.
+
 ## D060 — 2026-12-25: the taxonomy mode recruits with its own labels (T-rec); fragment views stay off (E076)
 
 **Decision.**
