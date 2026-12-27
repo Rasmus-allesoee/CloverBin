@@ -506,5 +506,16 @@ new people's N2D job, which ran slower per pair. The probe measured C3D on cohor
 it is the better basis, but only line 4 measured for real settles the time. With D the pair
 limit (chosen after seeing results) is not needed.
 
-Next, by the rule: the round-2 validation of D, which needs the owner's OK.
+How far to trust the projection. The probe's per-pair rate is lower than every earlier full
+run's. Summed per-target SPAdes time against the probe's fit for A: the new people 74.5 h against
+38.4 h (1.9×, N2D), Oral real 98.1 h against 26.9 h (3.7×, C3D; CAMI II's reads carry more
+errors, which SPAdes' graphs pay for). The cohort's own run (C3D, per-sample pools, no per-target
+times) took 368 min where the fit with per-sample tails gives about 265 min (1.4×, unexplained).
+D's ratio to A (0.43, same targets, same machine) is robust; the cohort's absolute stage time
+is not: 103 min at the probe's rate, about 129 min at 1.4×, about 160 min at 1.9×, against the
+135 min limit. Only line 4 measured for real settles it.
+
+Next, by the rule: the round-2 validation of D, which needs the owner's OK. Putting the stage
+in the default would also lengthen every milestone run by about 0.8–1.3× the binner's own
+time, which the milestone's reserve (sized for the default without the stage) does not cover.
 
