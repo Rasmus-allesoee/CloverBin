@@ -29,7 +29,9 @@ BUDGET_MIN="${1:?usage: vm-e078.sh BUDGET_MIN STEP [STEP ...]}"; shift
 D="${BINNER_DATA:?}"; B="${BINNER_BUCKET:?}"; OUT="$B/binner/runs/E078"
 DS=prjna820119-megahit-n6; DSB="$B/binner/datasets/$DS"
 JOB="${BINNER_JOB_ID:-local}"
-MILESTONE="${E078_MILESTONE:-M3 milestone (E078): the default (D062, configs/default.yaml) on the sealed test sites, against E052's baselines}"
+# (No apostrophe inside ${...:-...}: bash 5 reads it as an open quote; bash 3.2 does not.)
+MILESTONE="M3 milestone (E078): the default (D062, configs/default.yaml) on the sealed test sites, against the E052 baselines"
+[ -n "${E078_MILESTONE:-}" ] && MILESTONE="$E078_MILESTONE"
 mkdir -p "$D/logs" "$D/work"
 W="$D/work"
 START=$(date +%s)
