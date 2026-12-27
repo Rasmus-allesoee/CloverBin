@@ -23,12 +23,17 @@ history: >
   (20261204T020842Z-546524), VAMB (20261204T004512Z-340b75), MetaBAT2
   (20261204T010427Z-15a6c2) and perfect bins (20261203T232537Z-c950c1). Only the
   aggregate metrics were read; no design was chosen from them, so the role
-  stays test (D031).
+  stays test (D031). E078 (2026-12-28/29), M3's milestone: the job maps each sample's
+  mirrored reads once with `binner depth sample --halves` (D039's depth and the encoder's
+  halves; no truth read) and scores the default (D062) from a clean commit with
+  --milestone; the card's depth stays E047's aemb depth, which the baselines read.
 files:
   contigs: contigs.fna.gz
   depth: depth.tsv
   truth: truth.tsv
   split_depth: split_depth
+  depth_sam: depth-sam.tsv.gz  # E078: binner depth (D039), mapped in the milestone job
+  halves: halves.tsv.gz  # E078: binner depth sample --halves, merged (the encoder's split depth)
 protocol:
   min_bin_bp: 200000
   min_contig_bp: 0

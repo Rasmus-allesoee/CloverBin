@@ -4,6 +4,35 @@ Newest first. Record decisions that change direction, defaults or rules: the
 decision, why, the alternatives considered, and when to revisit. Numbering
 continues from dl_binner's D016, so every D-number is unique across both repos.
 
+## D063 — 2026-12-28: the M3 milestone places v1 among today's binners (the owner)
+
+**Decision.** The milestone (E078, plan target 22) is a placement benchmark of the released
+default (D062), not a re-score of our dev suites:
+- *Sealed CAMI II test sites,* Airways and Urogenital (the two most different human sites: the
+  largest and the smallest), from a clean commit, against E052's SemiBin2, VAMB and MetaBAT2 on
+  the same contigs and TaxVAMB 2026's published numbers.
+- *Six held-out real people* (`prjna820119-megahit-n6`, CheckM2): our default, SemiBin2, VAMB
+  and MetaBAT2 on the same contigs. The 8-person cohort is reported as development data.
+- *Marine GSA,* a non-human environment (the binner is for every habitat, best on human), and
+  *GI GSA* as a human before-and-after for the encoder (D055, D062 revisit triggers).
+- *The tool's strongest setting:* the taxonomy mode with reassembly on the cohort, against
+  TaxVAMB on the same Metabuli labels, reported apart from the fair comparisons.
+- *Not run:* GenomeFace (abandoned), Oral and Skin GSA, marine real. COMEBin on the six runs as a
+  free addendum (Kaggle or the owner's new Mac): a Spot T4 would cost about $4–8 for its
+  310,000 contigs over 1 kb.
+
+**Why.** The owner: the milestone ends M3 and v1 and should show where the binner stands;
+CAMI's environments beyond human matter; dev sites that look alike add little per dollar.
+About $9 of the remaining credits, with the cheapest parts last as the reserve.
+
+**Alternatives.** All five human sites (about $2.4 more, little new); the cohort as the real
+headline (cheaper by about $1, but every upgrade since E070 was chosen on it); CAMI II's
+plant-associated set (about $3 and a day of preparation, no reserve left; later, free, on the
+new Mac).
+
+**Revisit** if the jobs cost more than planned (job 4 then runs GI only), or when COMEBin's
+addendum is done.
+
 ## D062 — 2026-12-28: short-fragment views join the default; small, consistent gains count (the owner)
 
 **Decision.**

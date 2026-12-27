@@ -520,10 +520,11 @@ first:**
     742 is D046's reference, reported, D051), the taxonomy mode with T-rec (the cohort and
     Oral real), marine real (holdout) and the sealed test sets from a clean commit, against
     E052's references. About $10 stays reserved for it.
-    *Being redesigned (2026-12-28, the owner):* the milestone ends M3 and v1, so it should place
-    the binner among today's tools, not only re-score our own suites. The proposal (real held-out
-    people against SemiBin2, COMEBin, VAMB, MetaBAT2 and GenomeFace; the sealed CAMI II test
-    sites against E052's baselines and published numbers) waits for the owner's OK in STATE.md.
+    *Redesigned (2026-12-28, D063):* a placement benchmark (E078). The sealed test sites
+    Airways and Urogenital against E052's baselines and published numbers; six held-out real
+    people against SemiBin2, VAMB and MetaBAT2 (COMEBin later, free); marine and GI gold
+    standards (the encoder before and after); the taxonomy mode with reassembly against TaxVAMB
+    on the cohort. About $9.
 
 **How M3 runs.** As M2: the Mac and offline pools for the loop, Spot VM
 jobs only to check a winner on the multi-split dev sites. A config is

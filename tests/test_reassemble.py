@@ -221,8 +221,9 @@ def test_real_tools_rebuild_a_bin_from_simulated_reads(multisplit_community, mul
                 r2 = frag[-150:].translate(ra.REVCOMP)[::-1]
                 q = "I" * 150
                 fh.write(f"@{c}_{i}/1\n{frag[:150]}\n+\n{q}\n@{c}_{i}/2\n{r2}\n+\n{q}\n")
-    params = ra.ReassembleParams(min_completeness=50, max_coverage=100, min_bin_bp=0,
-                                 skip_completeness=101)  # a complete bin, rebuilt anyway
+    params = ra.ReassembleParams(
+        min_completeness=50, max_coverage=100, min_bin_bp=0, skip_completeness=101
+    )  # a complete bin, rebuilt anyway
     result, new, stats = ra.reassemble_bins(
         com["contigs"], {c: "binA" for c in gA}, {"S1": (str(reads),)}, multisplit_panel,
         com["panel_path"], tmp_path / "w", separator="C", params=params, threads=2,
@@ -266,3 +267,56 @@ def test_a_replaced_bin_keeps_its_uncovered_short_contig(multisplit_community, m
     assert stats["bins"]["binA|S1"]["replaced"] and stats["bins"]["binA|S1"]["carried"] == 1
     assert result["S1C999"] == "binA" and "S1C999" not in new
     assert not set(gA) & set(result)
+
+
+def test_taxonomy_mode_with_reassembly_runs_both_stages(multisplit_community, multisplit_panel,
+                                                        tmp_path, monkeypatch):  # fmt: skip
+    # E078 runs the taxonomy mode (genus or species split, then T-rec) with reassembly on the
+    # cohort: reassembly rebuilds the bins the taxonomy stages finished, and
+    # bins-assembled.tsv is exactly that binning (the taxonomy mode alone).
+    import csv
+
+    import numpy as np
+
+    from binner.io import read_depth
+    from binner.pipeline import v0_features
+    from binner.taxonomy import write_taxa
+
+    com = multisplit_community
+    mapper, assembler = _fakes(com, _truth(com))
+    monkeypatch.setattr(ra, "strobealign", mapper)
+    monkeypatch.setattr(ra, "spades", assembler)
+    base = dict(method="v0", min_contig_length=1000, markers="test-panel", knn_k=10,
+                leiden_percentiles=(100,), leiden_bandwidths=(0.5, 1.0),
+                leiden_resolutions=(0.05, 1.0), singleton_min_bp=5500, min_bin_bp=0,
+                multisplit="split-and-cluster", pooled="joint")  # fmt: skip
+    ids, seqs = [], []
+    for name, seq in read_fasta(com["contigs"]):
+        if len(seq) >= 1000:
+            ids.append(name)
+            seqs.append(seq)
+    feats = tmp_path / "f.npz"
+    np.savez(feats, ids=np.array(ids), x=v0_features(seqs, read_depth(com["depth"]).rows(ids),
+                                                      Config(**base)))  # fmt: skip
+    with open(com["truth"]) as fh:
+        genome = {r["contig_id"]: r["genome_id"] for r in csv.DictReader(fh, delimiter="\t")}
+    taxa = tmp_path / "taxa.tsv"
+    write_taxa(taxa, {c: {"species": g} for c, g in genome.items() if g})
+    reads = tmp_path / "reads.tsv"
+    reads.write_text("S1\ts1_1.fq\ts1_2.fq\nS2\ts2.fq\n")
+    tax = dict(features="file", taxonomy_split="species", taxonomy_recruit=True)
+    alone = run(com["contigs"], com["depth"], Config(**base, **tax), tmp_path / "alone",
+                refs_dir=com["root"], separator="C", features_path=feats,
+                taxonomy_path=taxa)  # fmt: skip
+    out = tmp_path / "both"
+    both = run(com["contigs"], com["depth"], Config(**base, **tax, reassemble="own"), out,
+               refs_dir=com["root"], separator="C", features_path=feats, taxonomy_path=taxa,
+               reads_path=reads)  # fmt: skip
+    assert "taxonomy_split" in both.stats and "taxonomy_recruit" in both.stats
+    assert both.stats["reassemble"]["targets"] >= 1
+    before = dict(
+        line.split("\t") for line in (out / "bins-assembled.tsv").read_text().splitlines()[1:]
+    )
+    assert before == alone.binning  # the taxonomy mode's own bins, then rebuilt
+    new = dict(read_fasta(out / "reassembled.fna"))
+    assert set(new) <= set(both.binning)

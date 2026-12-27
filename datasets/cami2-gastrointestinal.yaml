@@ -23,6 +23,7 @@ files:
   taxonomy: taxonomy/metabuli-gtdb226-taxa.tsv.gz
   depth_card_asm_em: depth-card-asm-em.tsv.gz
   depth_sam: depth-sam.tsv.gz
+  halves: halves.tsv.gz  # E078: binner depth sample --halves, merged (the encoder's split depth)
 protocol:
   min_bin_bp: 200000
   min_contig_bp: 0

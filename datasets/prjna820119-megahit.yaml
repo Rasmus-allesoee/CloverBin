@@ -19,6 +19,8 @@ files:
   depth_sam: depth-sam.tsv.gz
   split_depth: split_depth
   halves: halves.tsv.gz  # E072: binner depth sample --halves, merged (the encoder's split depth)
+  depth_aemb: depth-aemb.tsv  # E078: strobealign --aemb whole-contig depth (TaxVAMB)
+  taxonomy_classifications: taxonomy/metabuli-gtdb226-classifications.tsv.gz  # E070: Metabuli's own output (TaxVAMB's labels, E078)
 protocol:
   min_bin_bp: 200000
   min_contig_bp: 0

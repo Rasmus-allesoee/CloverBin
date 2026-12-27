@@ -407,6 +407,8 @@ def cmd_baseline(args) -> int:
         device=args.device,
         ignore_bams=args.ignore_bams,
         min_contig_bp=args.min_contig,
+        depth=Path(args.depth) if args.depth else None,
+        taxonomy=Path(args.taxonomy) if args.taxonomy else None,
         commit=git_state().get("commit"),
     )
     if args.upload:
@@ -518,6 +520,14 @@ def main(argv: list[str] | None = None) -> int:
     p_base.add_argument("--min-contig", type=int, metavar="BP",
                         help="give the tool only contigs of at least BP bp (COMEBin; "
                         "default: its own rule, longer than 1,000 bp)")  # fmt: skip
+    p_base.add_argument("--depth", metavar="TSV",
+                        help="depth table in place of the card's, logged with its sha256 "
+                        "(E078: --aemb depth for VAMB, TaxVAMB and MetaBAT2)")  # fmt: skip
+    p_base.add_argument(
+        "--taxonomy",
+        metavar="TSV",
+        help="Metabuli's classifications for TaxVAMB (logged with its sha256)",
+    )
     p_base.add_argument("--upload", action="store_true",
                         help="copy bins, baseline.json and tool.log to "
                         "<bucket>/binner/baselines/<dataset>-<tool>-<time>/")  # fmt: skip

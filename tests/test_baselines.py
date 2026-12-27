@@ -20,6 +20,7 @@ from binbench.baselines import (
     read_fasta_bins,
     read_table_bins,
     run_baseline,
+    taxvamb_taxonomy,
     vamb_abundance,
 )
 from binbench.cli import main as binbench_main
@@ -56,11 +57,20 @@ FAKE_TOOL = textwrap.dedent(
     if tool == "fail":
         sys.exit(3)
     if tool == "metabat2":
+        assert open(opt("-a")).readline().startswith("contig_id\\t")  # plain text
         prefix = opt("-o")
         for n, contigs in ((1, ["S1C0", "S2C0"]), (2, ["S2C1"])):
             with open(f"{prefix}.{n}.fa", "w") as out:
                 out.write("".join(f">{c} depth info\\nACGT\\n" for c in contigs))
+    elif tool == "vamb" and cmd[1] == "taxvamb":
+        lines = open(opt("--taxonomy")).read().splitlines()
+        assert lines[0] == "contigs\\tpredictions", lines[0]
+        out = pathlib.Path(opt("--outdir"))
+        out.mkdir()
+        (out / "vaevae_clusters_unsplit.tsv").write_text(
+            "clustername\\tcontigname\\nt1\\tS1C0\\nt2\\tS2C0\\nt2\\tS2C1\\n")
     elif tool == "vamb":
+        assert open(opt("--abundance_tsv")).readline().startswith("contigname\\t")
         out = pathlib.Path(opt("--outdir"))
         out.mkdir()
         (out / "vae_clusters_unsplit.tsv").write_text(
@@ -97,6 +107,19 @@ FAKE_TOOL = textwrap.dedent(
     else:
         sys.exit(f"fake {tool}: unexpected arguments {cmd}")
     """
+)
+
+
+# Metabuli's classifications (E078): a full GTDB lineage with the genome entry below
+# species, a genus-level call, and an unclassified contig.
+METABULI = (
+    "#is_classified\tname\ttaxID\tquery_length\tscore\te_value\trank\tlineage\ttaxID:match_count\n"
+    "1\tS1C0\t11\t3000\t0.9\t0\tno rank\td_Bacteria;p_Bacillota;c_Clostridia;o_Lachnospirales;"
+    "f_Lachnospiraceae;g_Blautia;s_Blautia obeum;-_GCF_000153905.1\t11:90 \n"
+    "1\tS2C0\t12\t3000\t0.8\t0\tgenus\td_Bacteria;p_Bacteroidota;c_Bacteroidia;o_Bacteroidales;"
+    "f_Bacteroidaceae;g_Bacteroides\t12:40 \n"
+    "0\tS2C1\t0\t1500\t0\t0\t-\t-\t\n"
+    "0\tS1C1\t0\t500\t0\t0\t-\t-\t\n"
 )
 
 
@@ -151,6 +174,7 @@ def workspace(tmp_path, monkeypatch):
     ]:
         (fake_bin / name).write_text(f"#!{sys.executable}\n{body}")
         (fake_bin / name).chmod(0o755)
+    (tmp_path / "metabuli.tsv").write_text(METABULI)
     monkeypatch.setenv("PIXI_EXE", str(fake_bin / "pixi"))
     monkeypatch.setenv("FAKE_BIN", str(fake_bin))
     monkeypatch.setenv("FAKE_PIXI_LOG", str(tmp_path / "calls.jsonl"))
@@ -215,14 +239,19 @@ EXPECTED = {
     "vamb": {"S1C0": "v1", "S2C0": "v1", "S2C1": "v2"},
     "semibin2": {"S1C0": "S1_0", "S2C0": "S2_4", "S2C1": "S2_4"},
     "comebin": {"S1C0": "group1", "S2C0": "group1", "S2C1": "group2"},
+    "taxvamb": {"S1C0": "t1", "S2C0": "t2", "S2C1": "t2"},
 }
+
+
+def tool_kwargs(workspace, tool):
+    return {"taxonomy": workspace / "metabuli.tsv"} if tool == "taxvamb" else {}
 
 
 @pytest.mark.parametrize("tool", sorted(TOOLS))
 def test_run_baseline_converts_each_tool(workspace, tool):
     ds = load_registry()["toy-ms"]
     out = workspace / "out" / tool
-    record = run_baseline(tool, ds, out, threads=4, commit="abc")
+    record = run_baseline(tool, ds, out, threads=4, commit="abc", **tool_kwargs(workspace, tool))
     assert bins(out / "bins.tsv") == EXPECTED[tool]
     assert record["exit_code"] == 0 and record["version"] == "9.9 (fake_0)"
     assert record["binnings"]["bins"]["contigs"] == 3
@@ -235,12 +264,14 @@ def test_run_baseline_converts_each_tool(workspace, tool):
 def test_tool_command_lines(workspace):
     ds = load_registry()["toy-ms"]
     for tool in sorted(TOOLS):
-        run_baseline(tool, ds, workspace / "out" / tool, threads=4)
+        run_baseline(tool, ds, workspace / "out" / tool, threads=4, **tool_kwargs(workspace, tool))
     cmd = dict(zip(sorted(TOOLS), calls(workspace), strict=True))
     assert "--cvExt" in cmd["metabat2"] and cmd["metabat2"][
         cmd["metabat2"].index("-a") + 1
     ].endswith("depth.tsv")
     assert cmd["vamb"][-2:] == ["-o", "C"]  # binsplit on the card's separator
+    assert cmd["taxvamb"][:3] == ["vamb", "bin", "taxvamb"] and cmd["taxvamb"][-2:] == ["-o", "C"]
+    assert cmd["taxvamb"][cmd["taxvamb"].index("--taxonomy") + 1].endswith("taxonomy.tsv")
     assert cmd["semibin2"][:2] == ["bash", "-c"]  # SemiBin2's documented steps, see below
     comebin = cmd["comebin"]
     assert comebin[comebin.index("-p") + 1].endswith("/bam") and comebin[-2:] == ["-d", "cpu"]
@@ -405,3 +436,60 @@ def test_cli_baseline_then_eval_keeps_the_tool_record(workspace):
             ["baseline", "--tool", "vamb", "--dataset", "toy-ms", "--out", str(out / "x"),
              "--upload"]
         )  # fmt: skip
+
+
+def test_taxvamb_taxonomy_keeps_canonical_ranks_and_every_contig(workspace, tmp_path):
+    out = tmp_path / "tax.tsv"
+    stats = taxvamb_taxonomy(workspace / "metabuli.tsv", out)
+    lines = out.read_text().splitlines()
+    assert lines[0] == "contigs\tpredictions"
+    rows = dict(line.split("\t") for line in lines[1:])
+    assert rows["S1C0"] == (
+        "d_Bacteria;p_Bacillota;c_Clostridia;o_Lachnospirales;f_Lachnospiraceae;"
+        "g_Blautia;s_Blautia obeum"
+    )  # the genome entry below species is dropped
+    assert rows["S2C0"].endswith(";g_Bacteroides") and rows["S2C1"] == rows["S1C1"] == ""
+    assert stats == {"contigs": 4, "classified": 2}
+
+
+def test_taxvamb_taxonomy_reads_gzip(workspace, tmp_path):
+    src = tmp_path / "metabuli.tsv.gz"
+    src.write_bytes(gzip.compress((workspace / "metabuli.tsv").read_bytes()))
+    assert taxvamb_taxonomy(src, tmp_path / "tax.tsv")["classified"] == 2
+
+
+def test_taxvamb_needs_a_taxonomy(workspace):
+    with pytest.raises(SystemExit, match="TaxVAMB needs"):
+        run_baseline("taxvamb", load_registry()["toy-ms"], workspace / "out", threads=1)
+
+
+def test_depth_override_reaches_vamb_and_metabat2_and_is_recorded(workspace, tmp_path):
+    depth = tmp_path / "aemb.tsv.gz"  # gzipped: VAMB reads it, MetaBAT2 gets plain text
+    depth.write_bytes(
+        gzip.compress(
+            b"contig_id\tS1\tS2\n" + b"".join(f"{c}\t2.0\t3.0\n".encode() for c in CONTIGS)
+        )
+    )
+    ds = load_registry()["toy-ms"]
+    for tool in ("vamb", "metabat2"):
+        record = run_baseline(tool, ds, workspace / "out" / tool, threads=1, depth=depth)
+        override = record["inputs"]["depth_override"]
+        assert record["inputs"]["depth"] == override["path"] == str(depth.resolve())
+        assert len(override["sha256"]) == 64
+    vamb, metabat2 = calls(workspace)
+    assert metabat2[metabat2.index("-a") + 1].endswith("work/depth.tsv")
+    plain = run_baseline("vamb", ds, workspace / "out" / "card", threads=1)
+    assert plain["inputs"]["depth_override"] is None and plain["inputs"]["taxonomy"] is None
+
+
+def test_cli_baseline_taxvamb_with_depth_and_taxonomy(workspace, tmp_path):
+    depth = tmp_path / "aemb.tsv"
+    depth.write_text("contig_id\tS1\tS2\n" + "".join(f"{c}\t2.0\t3.0\n" for c in CONTIGS))
+    out = workspace / "out"
+    args = ["baseline", "--tool", "taxvamb", "--dataset", "toy-ms", "--out", str(out),
+            "--depth", str(depth), "--taxonomy", str(workspace / "metabuli.tsv")]  # fmt: skip
+    assert binbench_main(args) == 0
+    record = json.loads((out / "baseline.json").read_text())
+    assert record["tool"] == "taxvamb" and record["env"] == "vamb"
+    assert record["inputs"]["taxonomy"]["path"].endswith("metabuli.tsv")
+    assert bins(out / "bins.tsv") == EXPECTED["taxvamb"]

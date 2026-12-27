@@ -25,6 +25,7 @@ files:
   contigs: contigs.fna.gz
   depth: depth-sam.tsv.gz
   depth_sam: depth-sam.tsv.gz
+  halves: halves.tsv.gz  # E078: binner depth sample --halves, merged (the encoder's split depth)
   truth: truth.tsv
   split_depth: split_depth
 protocol:

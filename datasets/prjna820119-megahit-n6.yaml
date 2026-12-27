@@ -14,11 +14,15 @@ history: >
   samples (the owner's rule). They are the 9th to 14th of E070's seeded permutation of the
   paper's 30 (numpy.random.default_rng(70).permutation(30): ... CD10 | CD26, CD5, CD11, CD19,
   CD21, CD23), drawn before any run on them; prjna820119-megahit holds the first eight.
+  E077 used them to validate the reassembly option (not the default's design). E078, M3's
+  milestone, scores the default, SemiBin2, VAMB and MetaBAT2 here as the real held-out set.
 files:
   contigs: contigs.fna.gz
   depth: depth-sam.tsv.gz
   depth_sam: depth-sam.tsv.gz
   halves: halves.tsv.gz  # binner depth sample --halves, merged (the encoder's split depth)
+  split_depth: split_depth  # E078: SemiBin2's split-contig depth (strobealign --aemb -R 6 on halves)
+  depth_aemb: depth-aemb.tsv  # E078: strobealign --aemb whole-contig depth (VAMB, MetaBAT2)
 protocol:
   min_bin_bp: 200000
   min_contig_bp: 0

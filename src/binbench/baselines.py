@@ -8,10 +8,12 @@ binning TSV. It never reads truth.
 
 Inputs: a registered dataset folder (datasets/README.md) with `contigs`
 (contigs.fna.gz), `depth` (contig_id + one strobealign `--aemb` column per
-sample) and, where the card declares them, `bams` (a folder of sorted BAMs
-against the same contigs) and `split_depth` (a folder of `S<n>.tsv.gz`,
-strobealign `--aemb` depth on SemiBin2's contig halves; `binbench prepare
---split-depth`). The card's `split_separator` marks a multi-split dataset.
+sample; `depth=` replaces it, E078) and, where the card declares them, `bams`
+(a folder of sorted BAMs against the same contigs) and `split_depth` (a folder of
+`S<n>.tsv.gz`, strobealign `--aemb` depth on SemiBin2's contig halves; `binbench
+prepare --split-depth`). The card's `split_separator` marks a multi-split
+dataset. TaxVAMB also takes `taxonomy=`: Metabuli's classifications (E078),
+converted here to its contigs/predictions file.
 
 Outputs, in the output folder:
 - `bins.tsv`: contig_id<TAB>bin_id, the tool's final binning, for `binbench eval`;
@@ -55,13 +57,28 @@ class Inputs:
     bams: list[Path]
     split_depth: list[Path]  # one file per sample: depth of each contig's halves
     separator: str | None  # multi-split datasets only
+    taxonomy: Path | None = None  # Metabuli's classifications (TaxVAMB only)
 
 
-def dataset_inputs(ds: Dataset, *, ignore_bams: bool = False) -> Inputs:
-    """The dataset's files; `ignore_bams` treats it as a dataset without BAMs."""
-    for key in ("contigs", "depth"):
+def dataset_inputs(
+    ds: Dataset,
+    *,
+    ignore_bams: bool = False,
+    depth: Path | None = None,
+    taxonomy: Path | None = None,
+) -> Inputs:
+    """The dataset's files; `ignore_bams` treats it as a dataset without BAMs.
+
+    `depth` replaces the card's depth table (for example strobealign `--aemb` depth
+    beside a card whose depth is our own `sam` route); `taxonomy` is a classifier's
+    output for tools that read one.
+    """
+    for key in ("contigs",) + (() if depth else ("depth",)):
         if not ds.path(key).exists():
             raise SystemExit(f"{ds.id}: {ds.path(key)} is missing; fetch the dataset first")
+    for path in (depth, taxonomy):
+        if path is not None and not Path(path).exists():
+            raise SystemExit(f"{path} is missing")
     bams: list[Path] = []
     if "bams" in ds.files and not ignore_bams:
         bams = sorted(ds.path("bams").glob("*.bam"))
@@ -74,10 +91,11 @@ def dataset_inputs(ds: Dataset, *, ignore_bams: bool = False) -> Inputs:
             raise SystemExit(f"{ds.id}: no split-contig depth files in {ds.path('split_depth')}")
     return Inputs(
         contigs=ds.path("contigs").resolve(),
-        depth=ds.path("depth").resolve(),
+        depth=Path(depth).resolve() if depth else ds.path("depth").resolve(),
         bams=[p.resolve() for p in bams],
         split_depth=[p.resolve() for p in split_depth],
         separator=ds.protocol.get("split_separator"),
+        taxonomy=Path(taxonomy).resolve() if taxonomy else None,
     )
 
 
@@ -90,11 +108,54 @@ def _open_text(path: Path):
 
 def vamb_abundance(depth: Path, dest: Path) -> Path:
     """VAMB's abundance TSV: our depth table with the first header field `contigname`."""
-    with open(depth) as src, open(dest, "w") as out:
+    with _open_text(depth) as src, open(dest, "w") as out:
         header = src.readline().rstrip("\n").split("\t")
         out.write("\t".join(["contigname", *header[1:]]) + "\n")
         shutil.copyfileobj(src, out)
     return dest
+
+
+def plain_depth(depth: Path, dest: Path) -> Path:
+    """The depth table as plain text (MetaBAT2 reads no gzip); a plain file is used as is."""
+    if depth.suffix != ".gz":
+        return depth
+    with gzip.open(depth, "rt") as src, open(dest, "w") as out:
+        shutil.copyfileobj(src, out)
+    return dest
+
+
+# The canonical ranks TaxVAMB reads (domain to species), as Metabuli writes GTDB's prefixes.
+TAXVAMB_RANKS = ("d_", "p_", "c_", "o_", "f_", "g_", "s_")
+
+
+def taxvamb_taxonomy(classifications: Path, dest: Path) -> dict:
+    """TaxVAMB's taxonomy file (`contigs<TAB>predictions`) from Metabuli's classifications.
+
+    Each classified contig gets its lineage's canonical ranks in order (`d_..;..;s_..`),
+    without the genome entry Metabuli adds below species; unclassified contigs get an
+    empty prediction, which TaxVAMB reads as unknown. Every contig is written, so
+    TaxVAMB finds each contig it keeps.
+    """
+    written = classified = 0
+    with _open_text(classifications) as src, open(dest, "w") as out:
+        out.write("contigs\tpredictions\n")
+        for line in src:
+            if line.startswith("#") or not line.strip():
+                continue
+            fields = line.rstrip("\n").split("\t")
+            if len(fields) < 8:
+                raise ValueError(f"{classifications}: expected Metabuli's 9 columns, got {line!r}")
+            ranks: list[str] = []
+            if fields[0] == "1":
+                for entry in fields[7].split(";"):
+                    if len(ranks) < len(TAXVAMB_RANKS) and entry.startswith(
+                        TAXVAMB_RANKS[len(ranks)]
+                    ):
+                        ranks.append(entry)
+            classified += bool(ranks)
+            written += 1
+            out.write(f"{fields[1]}\t{';'.join(ranks)}\n")
+    return {"contigs": written, "classified": classified}
 
 
 def filter_fasta(src: Path, dest: Path, longer_than: int) -> tuple[int, int]:
@@ -187,8 +248,9 @@ class Tool:
 
 def _metabat2_command(inp: Inputs, work: Path, tool_dir: Path, threads: int, device: str):
     (tool_dir / "bins").mkdir(parents=True, exist_ok=True)
+    depth = plain_depth(inp.depth, work / "depth.tsv")
     return [
-        "metabat2", "-i", str(inp.contigs), "-a", str(inp.depth), "--cvExt",
+        "metabat2", "-i", str(inp.contigs), "-a", str(depth), "--cvExt",
         "-o", str(tool_dir / "bins" / "bin"), "-t", str(threads), "--seed", "1",
     ]  # fmt: skip
 
@@ -210,6 +272,29 @@ def _vamb_command(inp: Inputs, work: Path, tool_dir: Path, threads: int, device:
 def _vamb_collect(tool_dir: Path, inp: Inputs) -> dict[str, Binning]:
     # The unsplit clusters: the harness splits by sample, as VAMB's binsplit does.
     path = tool_dir / "vamb" / "vae_clusters_unsplit.tsv"
+    return {"bins": read_table_bins(path, "contigname", "clustername")}
+
+
+def _taxvamb_command(inp: Inputs, work: Path, tool_dir: Path, threads: int, device: str):
+    # TaxVAMB (VAMB 5's `bin taxvamb`, Kutuzova et al. 2026) at its defaults: Taxometer
+    # completes the labels, then the VAEVAE bins; VAMB's own 2,000 bp floor.
+    if inp.taxonomy is None:
+        raise SystemExit(
+            "TaxVAMB needs a classifier's output (--taxonomy: Metabuli's classifications)"
+        )
+    abundance = vamb_abundance(inp.depth, work / "abundance.tsv")
+    taxvamb_taxonomy(inp.taxonomy, work / "taxonomy.tsv")
+    split = ["-o", inp.separator] if inp.separator else ["-o"]
+    return [
+        "vamb", "bin", "taxvamb", "--outdir", str(tool_dir / "taxvamb"),
+        "--fasta", str(inp.contigs), "--abundance_tsv", str(abundance),
+        "--taxonomy", str(work / "taxonomy.tsv"),
+        "-p", str(threads), "--seed", "1", *(["--cuda"] if device == "cuda" else []), *split,
+    ]  # fmt: skip
+
+
+def _taxvamb_collect(tool_dir: Path, inp: Inputs) -> dict[str, Binning]:
+    path = tool_dir / "taxvamb" / "vaevae_clusters_unsplit.tsv"
     return {"bins": read_table_bins(path, "contigname", "clustername")}
 
 
@@ -340,6 +425,14 @@ TOOLS: dict[str, Tool] = {
         ),
         Tool("vamb", "vamb", "vamb", _vamb_command, _vamb_collect, "its default, 2,000 bp"),
         Tool(
+            "taxvamb",
+            "vamb",
+            "vamb",
+            _taxvamb_command,
+            _taxvamb_collect,
+            "its default, 2,000 bp",
+        ),
+        Tool(
             "semibin2",
             "semibin2",
             "semibin",
@@ -388,6 +481,16 @@ def _peak_child_rss_gb() -> float:
     return round(peak / (1e9 if sys.platform == "darwin" else 1e6), 2)  # bytes vs KiB
 
 
+def _file_record(path: Path) -> dict:
+    import hashlib
+
+    digest = hashlib.sha256()
+    with open(path, "rb") as handle:
+        for block in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(block)
+    return {"path": str(path), "sha256": digest.hexdigest()}
+
+
 def write_binning(binning: Binning, path: Path) -> None:
     with open(path, "w") as out:
         out.write("contig_id\tbin_id\n")
@@ -404,6 +507,8 @@ def run_baseline(
     device: str = "cpu",
     ignore_bams: bool = False,
     min_contig_bp: int | None = None,
+    depth: Path | None = None,
+    taxonomy: Path | None = None,
     pixi: str | None = None,
     commit: str | None = None,
 ) -> dict:
@@ -411,6 +516,8 @@ def run_baseline(
 
     `out` must not exist yet. `min_contig_bp` replaces the length floor of a tool whose
     input the harness filters (COMEBin); a tool with its own length rule refuses it.
+    `depth` replaces the card's depth table and `taxonomy` gives TaxVAMB its labels; both
+    are recorded with their sha256.
     Returns the baseline record; raises SystemExit if the tool fails (the record and
     log are written first).
     """
@@ -421,7 +528,7 @@ def run_baseline(
     out = out.resolve()  # the tool runs in out/work, so every path must be absolute
     if out.exists():
         raise SystemExit(f"{out} exists; give a new output folder")
-    inp = dataset_inputs(ds, ignore_bams=ignore_bams)
+    inp = dataset_inputs(ds, ignore_bams=ignore_bams, depth=depth, taxonomy=taxonomy)
     pixi = pixi or pixi_executable()
     work, tool_dir = out / "work", out / "tool"
     work.mkdir(parents=True)
@@ -448,6 +555,8 @@ def run_baseline(
             "split_depth": [str(p) for p in inp.split_depth],
             "split_separator": inp.separator,
             "ignore_bams": ignore_bams,
+            "depth_override": _file_record(inp.depth) if depth else None,
+            "taxonomy": _file_record(inp.taxonomy) if inp.taxonomy else None,
         },
         "min_contig": tool.min_contig
         if min_contig_bp is None
