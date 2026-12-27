@@ -3,18 +3,34 @@
 Overwrite this file at the end of every session. Aim for about 60 lines, but
 never drop useful, valid information to meet it (AGENTS.md).
 
-**E077 is done (D061) and merged; fragment views join the default (D062).**
-- *Per-bin reassembly* (`reassemble: own`, off by default; `binner run --reads`): SPAdes rebuilds
-  each bin from its own sample's reads. Measured with SPAdes' own rounds (seed 20): cohort
-  315 → 347 NC, six new people 213 → 233, Oral real purity +0.02 at equal NC. The stage took
-  413 min against the binner's 123, so it is an option, with speed round 2's recipe as its
-  default (k 21,77 at 50x: the probe's gain in 43% of the SPAdes time; about 103–160 min
-  projected on the cohort, never measured on a whole dataset). A generic post-binning step:
-  comparisons with other binners report the bins before it. E077 cost about $16.2 ($12.5
-  approved; N2D priced as C3D).
-- *Fragment views* (`encoder_fragments: 4`) are now in `configs/default.yaml` and
-  `configs/taxonomy.yaml`, by the owner's small-gains rule (D062): MQ and Q up in every paired
-  run, NC +2 (cohort) and +6 (Oral real), no time cost. Post hoc against E076's own rule.
+**E078, the M3 milestone, is running (D063; `experiments/E078-m3-milestone/`).** A placement
+benchmark of the default (D062), four Spot C3D jobs one after another (c3d-highmem-16, about
+$0.30/hour, about $9 in all), each launched when the one before ends:
+1. *Test sites* (Airways, Urogenital; `--milestone` from a clean commit), job
+   `20261227t230400z-e078-test`, started 2026-12-27 23:04 UTC, cap 9 h. (The first try,
+   `20261227t225416z-e078-test`, died in 2 minutes: bash 5 read an apostrophe in a parameter
+   default as a quote; fixed in 7e200eb.)
+2. *Six people:* `ds:prjna820119-megahit-n6 checkm2db run:default:E078-new6 split:prjna820119
+   base:semibin2:E078-new6-semibin2 aemb:prjna820119 base:vamb:E078-new6-vamb
+   base:metabat2:E078-new6-metabat2`, cap 10 h (budget 585).
+3. *Marine GSA:* `ds:cami2-marine halves:marine run:default:E078-marine`, cap 14 h (825).
+4. *GI, then the cohort* (only GI if jobs 1–3 cost over $7.5): `ds:cami2-gastrointestinal
+   halves:gastrointestinal run:default:E078-gi ds:prjna820119-megahit checkm2db
+   aemb:prjna820119 base:taxvamb:E078-cohort-taxvamb reads:prjna820119
+   run:e078-taxonomy-reasm:E078-cohort-taxreasm pre:E078-cohort-taxreasm:E078-cohort-tax
+   rmreads`, cap 12 h (705).
+Launch each with `BINNER_VM=c3d scripts/gcp.sh run --spot --machine-type c3d-highmem-16
+--disk-gb 300 --max-hours H --label e078-... -- bash experiments/E078-m3-milestone/vm-e078.sh
+BUDGET STEPS`, one waiter (`gcp.sh wait`), pace checks at each step. Results land in
+`gs://.../binner/runs/E078/runs/LABEL/run.jsonl`; merge them and the test ledger
+(`runs/E078/jobs/JOB/test-ledger.jsonl`) into `results/` afterwards.
+- *COMEBin* is a free addendum (Kaggle or the owner's Mac from 2027-01-05): a Spot T4 would cost
+  $4–8 for the six people's 310,000 contigs over 1 kb.
+- *New harness:* `binbench baseline --depth --taxonomy`, TaxVAMB as a tool,
+  `configs/e078-taxonomy-reasm.yaml`.
+
+**E077 is done (D061): reassembly is an option (recipe D: k 21,77 at 50x). D062: fragment views
+joined the default** (MQ and Q up in every paired run, NC +2 cohort, +6 Oral real).
 
 ## Where we are
 
