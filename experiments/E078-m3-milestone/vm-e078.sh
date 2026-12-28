@@ -103,7 +103,11 @@ samples_of() {  # SITE: the dataset's samples, from its sam depth header or the 
   local site=$1
   if exists "$DSB/depth-sam.tsv.gz"; then
     dataset depth-sam.tsv.gz || return 1
-    gzip -dc "$D/$DS/depth-sam.tsv.gz" | head -1 | tr '\t' '\n' | tail -n +2 | grep -v '_asm_em$' | tr '\n' ' '
+    # The header in Python: `gzip -dc | head -1` fails under pipefail (gzip gets SIGPIPE),
+    # which stopped job 20261228t062714z-e078-new6 after its first run.
+    "$PY" -c 'import gzip, sys
+cols = gzip.open(sys.argv[1], "rt").readline().rstrip("\n").split("\t")[1:]
+print(" ".join(c for c in cols if not c.endswith("_asm_em")))' "$D/$DS/depth-sam.tsv.gz"
   else
     gcloud storage ls "$B/binner/reads/$site/*.fq.gz" | sed 's#.*/##; s/_[12]\.fq\.gz$//; s/\.fq\.gz$//' \
       | sort -u | tr '\n' ' '
