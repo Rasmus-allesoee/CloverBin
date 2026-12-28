@@ -27,6 +27,9 @@ history: >
   mirrored reads once with `binner depth sample --halves` (D039's depth and the encoder's
   halves; no truth read) and scores the default (D062) from a clean commit with
   --milestone; the card's depth stays E047's aemb depth, which the baselines read.
+  One milestone access from commit 7e200eb (E078-urogenital, 20261227T234444Z-aa4f18), in
+  results/test-ledger.jsonl (rebuilt from the run record for Airways: the VM's last upload
+  could not overwrite). Only aggregate metrics were read; the role stays test.
 files:
   contigs: contigs.fna.gz
   depth: depth.tsv
