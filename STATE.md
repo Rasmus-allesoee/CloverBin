@@ -3,31 +3,32 @@
 Overwrite this file at the end of every session. Aim for about 60 lines, but
 never drop useful, valid information to meet it (AGENTS.md).
 
-**E078, the M3 milestone, is running (D063; `experiments/E078-m3-milestone/`).** A placement
-benchmark of the default (D062), four Spot C3D jobs one after another (c3d-highmem-16, about
-$0.30/hour, about $9 in all), each launched when the one before ends:
-1. *Test sites* (Airways, Urogenital; `--milestone` from a clean commit), job
-   `20261227t230400z-e078-test`, started 2026-12-27 23:04 UTC, cap 9 h. (The first try,
-   `20261227t225416z-e078-test`, died in 2 minutes: bash 5 read an apostrophe in a parameter
-   default as a quote; fixed in 7e200eb.)
-2. *Six people:* `ds:prjna820119-megahit-n6 checkm2db run:default:E078-new6 split:prjna820119
-   base:semibin2:E078-new6-semibin2 aemb:prjna820119 base:vamb:E078-new6-vamb
-   base:metabat2:E078-new6-metabat2`, cap 10 h (budget 585).
-3. *Marine GSA:* `ds:cami2-marine halves:marine run:default:E078-marine`, cap 14 h (825).
-4. *GI, then the cohort* (only GI if jobs 1–3 cost over $7.5): `ds:cami2-gastrointestinal
-   halves:gastrointestinal run:default:E078-gi ds:prjna820119-megahit checkm2db
-   aemb:prjna820119 base:taxvamb:E078-cohort-taxvamb reads:prjna820119
-   run:e078-taxonomy-reasm:E078-cohort-taxreasm pre:E078-cohort-taxreasm:E078-cohort-tax
-   rmreads`, cap 12 h (705).
-Launch each with `BINNER_VM=c3d scripts/gcp.sh run --spot --machine-type c3d-highmem-16
---disk-gb 300 --max-hours H --label e078-... -- bash experiments/E078-m3-milestone/vm-e078.sh
-BUDGET STEPS`, one waiter (`gcp.sh wait`), pace checks at each step. Results land in
-`gs://.../binner/runs/E078/runs/LABEL/run.jsonl`; merge them and the test ledger
-(`runs/E078/jobs/JOB/test-ledger.jsonl`) into `results/` afterwards.
-- *COMEBin* is a free addendum (Kaggle or the owner's Mac from 2027-01-05): a Spot T4 would cost
-  $4–8 for the six people's 310,000 contigs over 1 kb.
-- *New harness:* `binbench baseline --depth --taxonomy`, TaxVAMB as a tool,
-  `configs/e078-taxonomy-reasm.yaml`.
+**E078, the M3 milestone, is running (D063; `experiments/E078-m3-milestone/`).** Four Spot C3D
+jobs (c3d-highmem-16, about $0.28/hour). Results so far (all in `results/runs.jsonl`):
+
+| Dataset | v1 default (D062) | Others on the same contigs |
+| --- | --- | --- |
+| Airways (sealed, truth) | **163** NC, 185 at 2 kb, MQ 223, purity 0.948 (`20261228T035741Z-780544`) | E052: v0 125, SemiBin2 103, VAMB 81, MetaBAT2 60; published at 2 kb: TaxVAMB 238, COMEBin 145 |
+| Urogenital (sealed, truth) | **152** NC, 163 at 2 kb, MQ 178, purity 0.966 (`20261227T234444Z-aa4f18`) | E052: v0 125, SemiBin2 113, VAMB 102, MetaBAT2 96; published at 2 kb: TaxVAMB 142–154, VAMB 124, COMEBin 116 |
+| Six held-out people (CheckM2) | **223** NC, MQ 369, Q 286.8, 79 min (`20261228T063015Z-c8f3e6`) | SemiBin2 165 (152 min, `20261228T112628Z-0f88af`; pre-recluster 150), VAMB 119, MetaBAT2 52; ours ahead on every person |
+| Marine GSA (truth) | **282** NC, 249 at 2 kb, MQ 341, purity 0.974, 380 min (`20261228T152942Z-61efc3`) | pre-encoder default 299 (purity 0.986, 205 min): a regression by the pre-written rule (> 3 NC, > 0.005 purity), a v1 limitation; SemiBin2 122 |
+
+- *Job 4 in flight:* `20261228t215649z-e078-gi-cohort` (started 2026-12-28 21:57 UTC, budget
+  ends about 09:40 UTC, GCP cap 09:57): GI halves done (the new mapping at -M 200 differs from
+  GI's card depth, made at -M 100 in E060, in 17% of rows; the run uses the card depth like the
+  190 reference), then `run:default:E078-gi`, then the cohort: checkm2db, aemb, TaxVAMB
+  (`E078-cohort-taxvamb`), reads, `run:e078-taxonomy-reasm:E078-cohort-taxreasm`, `pre:` as
+  `E078-cohort-tax`. A background waiter (`gcp.sh wait`) deletes its disk when it ends.
+- *After job 4:* merge its run records from `gs://.../binner/runs/E078/runs/LABEL/run.jsonl`
+  into `results/runs.jsonl`; write E078's Results and Verdict (GI before and after against 190;
+  the taxonomy mode with reassembly against TaxVAMB and the default 325); lessons; STATE.
+  Then the v1.0 release (README, license, tag, GitHub release, PyPI and Bioconda: approved).
+- *Cost so far:* jobs 1–3 about $6.3 (22.8 VM-hours); job 4 about $2.7 more.
+- *Lessons this milestone:* check job scripts with bash 5, not macOS bash 3.2 (an apostrophe in
+  `${VAR:-...}` killed job 1's first try); `gzip | head -1` fails under pipefail (job 2's first
+  try); the VM's account can create but not overwrite bucket objects (the Airways ledger line was
+  rebuilt from its run record; per-step copies now go to `jobs/JOB/stepN/`).
+- *COMEBin* is a free addendum (Kaggle or the owner's Mac from 2027-01-05).
 
 **E077 is done (D061): reassembly is an option (recipe D: k 21,77 at 50x). D062: fragment views
 joined the default** (MQ and Q up in every paired run, NC +2 cohort, +6 Oral real).
