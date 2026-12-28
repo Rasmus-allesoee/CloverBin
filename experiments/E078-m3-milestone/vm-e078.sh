@@ -433,6 +433,7 @@ pre_eval() {  # LABEL NEW: LABEL's bins-assembled.tsv (before reassembly), score
 }
 
 status=0
+n=0
 for step in "$@"; do
   IFS=: read -r kind a b <<< "$step"
   echo "[$(stamp)] step $step ($(left) min left)"
@@ -455,10 +456,13 @@ for step in "$@"; do
   echo "[$(stamp)] step $step exit $rc after $(( $(date +%s) - t0 )) s; $(tail -n 1 "$D/logs/memory.log" 2> /dev/null)"
   [ "$rc" -eq 0 ] || status=1
   sync_cache
-  put "$RES/runs.jsonl" "$OUT/jobs/$JOB/runs.jsonl"
+  # The VM's service account can create objects but not overwrite them (docs/cloud.md), so
+  # every step writes its copies under new names.
+  n=$((n + 1))
+  put "$RES/runs.jsonl" "$OUT/jobs/$JOB/step$n/runs.jsonl"
   if [ "$(wc -l < "$RES/test-ledger.jsonl")" -gt "$LEDGER0" ]; then
-    put "$RES/test-ledger.jsonl" "$OUT/jobs/$JOB/test-ledger.jsonl"
+    put "$RES/test-ledger.jsonl" "$OUT/jobs/$JOB/step$n/test-ledger.jsonl"
   fi
-  for f in "$D"/logs/*.log; do put "$f" "$OUT/jobs/$JOB/" > /dev/null 2>&1; done
+  for f in "$D"/logs/*.log; do put "$f" "$OUT/jobs/$JOB/step$n/" > /dev/null 2>&1; done
 done
 exit $status
