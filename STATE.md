@@ -35,7 +35,7 @@ joined the default** (MQ and Q up in every paired run, NC +2 cohort, +6 Oral rea
 
 ## Where we are
 
-**M3 is open (plan.md, D031); its milestone (target 22) is the last step and is being redesigned.**
+**M3 is open (plan.md, D031); its milestone (target 22, E078, D063) is running: see above.**
 - E053–E069: selection, recruitment, the virtual co-assembly, real assemblies as a tier,
   references allowed, the genus split as `configs/taxonomy.yaml`.
 - E070 (D050): on the real gut cohort SemiBin2 beat the old default 265 to 221.
@@ -58,8 +58,8 @@ joined the default** (MQ and Q up in every paired run, NC +2 cohort, +6 Oral rea
 | --- | ---: | ---: | ---: | ---: |
 | Real gut cohort, 8 samples (CheckM2) | 265 | 323 (325 seed 0) | **325** (`20261224T232119Z-df8f67`) | 334 |
 | Oral, real assembly (truth) | 41 | 70 (75 seed 0) | **76** (`20261225T025122Z-69dc1e`) | 79 |
-| Six new people (CheckM2, seed 20) | not run | 213 | not run | not run |
-| Test sites, gold-standard suite, marine | E052's | not run | milestone | milestone |
+| Six held-out people (CheckM2) | 165 (E078) | 213 (seed 20) | **223** (E078, seed 0) | job 4 runs it on the cohort |
+| Test sites, marine | E052's, E064's | – | E078 (table above) | – |
 
 **Speed** (16 vCPUs, markers cached): cohort encoder 65 + binner 58 minutes (D062: 121.5 in
 all); Oral real 30 + 26. SemiBin2 took 171 minutes on the cohort. Reassembly adds 103–160
@@ -104,7 +104,7 @@ minutes on the cohort (projected).
 
 ## Cloud
 
-- **VMs, both TERMINATED, no job disks:** `dl-binner-cpu` (us-central1-a) and `dl-binner-c3d`
+- **VMs** (both TERMINATED between jobs; job 4 is running on `dl-binner-c3d`): `dl-binner-cpu` (us-central1-a) and `dl-binner-c3d`
   (us-central1-f; C3D Spot). Two 30 GB boot disks remain. GPU quota: one T4 or L4 (Spot
   allowed); COMEBin has a CUDA environment (`scripts/gcp.sh run --gpu`).
 - **Bucket:** about 504 GiB under `binner/` (reads 342 GiB, public mirrors of CAMI and SRA;
@@ -116,45 +116,38 @@ minutes on the cohort (projected).
 - **Free compute after the credits:** the owner's MacBook Pro (M5 Pro, 48 GB) from 2027-01-05,
   and Kaggle (30 GPU-hours a week; less stable).
 
-## Next step: the M3 milestone as a placement benchmark (needs the owner's OK of the design)
+## Next step: finish E078, then release v1.0
 
-The owner wants the milestone, the end of M3 and v1, to show where the binner stands among
-today's tools. Proposal (E078), about $5–6 of the $10, leaving room for one rerun:
-1. **Real, held out: the six new people** (`prjna820119-megahit-n6`; never used to design the
-   binner), every tool on the same contigs and depth, CheckM2 1.1.0: our default, SemiBin2,
-   COMEBin (GPU; needs sorted BAMs from the mirrored reads), VAMB, MetaBAT2, and GenomeFace if
-   it installs. NC, MQ, Q, runtime and memory. One C3D job (about $3) and one Spot GPU job
-   (about $2).
-2. **CAMI II's sealed test sites** (Airways, Urogenital; truth), from a clean commit with
-   `--milestone`: our default (halves' depth mapped first) against E052's SemiBin2, VAMB and
-   MetaBAT2 on the same contigs; COMEBin, GenomeFace and TaxVAMB as published numbers, labelled.
-3. **Dev results already measured** (cohort, Oral real), reported as dev. Cheap extras if money
-   remains: VAMB and MetaBAT2 there, and TaxVAMB (VAMB 5.0.4) against our taxonomy mode with the
-   same Metabuli labels on the cohort.
-4. **Dropped from the old plan:** re-running the gold-standard dev suite and marine (both tiers):
-   costly, and they show design sets or a non-human site rather than placement.
-Then the v1.0 release: README (install, quick start, honest results and runtimes, limits),
-license, version tag, GitHub release, PyPI and Bioconda (the owner approved publishing there,
-2026-12-28). After it, on the new Mac (free): reassembly's real time, the depth-mapping reuse
-check (E077's note), and further work.
+**If job 4 is still running:** let its waiter finish (or run `BINNER_VM=c3d scripts/gcp.sh
+wait 20261228t215649z-e078-gi-cohort`, which deletes the job disk). **If a step failed:** read
+`scripts/gcp.sh log JOB`; finished runs are kept in the bucket (`runs/E078/runs/LABEL/`), so a
+short follow-up job with only the missing steps resumes (encoder trainings are cached in
+`runs/E078/cache/`). If money runs short, the cohort part (TaxVAMB, taxonomy with reassembly)
+waits for the owner; GI comes first.
 
-> Start the M3 milestone in the binner repo: E078, a placement benchmark for v1 (plan.md target
-> 22; D061, D062). By sending this prompt the owner approves the design in STATE.md and up to
-> $8 of Spot VM time (C3D, plus one Spot T4 or L4 for COMEBin and GenomeFace). Downloads of
-> public tools, databases, model weights and datasets need no OK. Read STATE.md, AGENTS.md,
-> docs/benchmarks.md, D044–D062 in docs/decisions.md, E052's and E070's notes, and the cards of
-> `prjna820119-megahit-n6`, `cami2-airways` and `cami2-urogenital`.
->
-> 1. Write experiments/E078-... with the protocol before any run: tools, versions and their
->    documented settings; the same contigs, depth and evaluator for every tool; which numbers
->    are headline (NC), which secondary (MQ, Q, purity, runtime, memory); how published numbers
->    are labelled; and what a failed baseline run means (rerun once, else report it failed).
-> 2. Preflight every VM step's inputs and time budget (memory: VM job preflight), then run the
->    CPU job and the GPU job, each self-stopping, with one waiter each and pace checks at every
->    stage boundary.
-> 3. Open the test sites once, from a clean commit, with `--milestone`.
-> 4. Write the results tables, the note, docs and STATE; commit, push; then prepare the v1.0
->    release (README, license, version, GitHub release, PyPI, Bioconda).
->
-> Follow AGENTS.md's hard rules: sealed test data, truth never in `src/binner`, run ids for every
-> number, Spot jobs that stop themselves, and ask before spending beyond the approval.
+**Then (free, on the Mac):**
+1. Merge job 4's run records (`gcloud storage cat gs://.../binner/runs/E078/runs/LABEL/run.jsonl`)
+   into `results/runs.jsonl`: E078-gi, E078-cohort-taxvamb, E078-cohort-taxreasm,
+   E078-cohort-tax.
+2. Write E078's Results and Verdict: the placement tables (test sites with E052's tools and the
+   published TaxVAMB/COMEBin numbers at 2 kb; the six people; marine and GI against the
+   pre-encoder default, 299 and 190, by the rule written before the runs; the cohort's taxonomy
+   mode, with and without reassembly, against TaxVAMB and the default's 325), runtimes and
+   memory, the cost (jobs and their hours), and the limitations (marine regression; GI if it
+   regresses; COMEBin not yet run on real data; published numbers' different evaluators).
+   Close INDEX.md's row, add a D064 entry for the milestone's outcome and M3's close, a
+   lessons.md section, and update plan.md (target 22 done).
+3. Prepare the v1.0 release: README (install with pixi, quick start including
+   `binner depth sample --halves`, the results above, runtimes, limits, the taxonomy mode and
+   reassembly as options), LICENSE (check dependencies: CheckM2 parts are GPL-3.0), version
+   1.0.0, tag and GitHub release. PyPI and Bioconda are approved by the owner (2026-12-28).
+4. Before 2027-01-12: choose which prepared datasets to copy from the bucket to the owner's new
+   Mac (about $0.12/GB to download), then the bucket can go.
+5. COMEBin on the six people, free, after 2027-01-05 (Kaggle or the Mac): BAMs of each person's
+   reads (ENA, then fastp as E070) against `prjna820119-megahit-n6`'s contigs, `binbench
+   baseline --tool comebin`, scored with CheckM2; an addendum to E078.
+
+> Continue in the binner repo: finish E078 (the M3 milestone) and prepare the v1.0 release. Read
+> STATE.md, AGENTS.md, `experiments/E078-m3-milestone/README.md` and D063. Check job 4's
+> state first (`scripts/gcp.sh log 20261228t215649z-e078-gi-cohort`), then follow STATE.md's
+> next steps 1–3. Follow AGENTS.md's hard rules; ask before any new VM spend.
