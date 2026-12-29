@@ -4,6 +4,32 @@ Newest first. Record decisions that change direction, defaults or rules: the
 decision, why, the alternatives considered, and when to revisit. Numbering
 continues from dl_binner's D016, so every D-number is unique across both repos.
 
+## D064 — 2026-12-29: M3 closes; v1.0 is the D062 default
+
+**Decision.**
+- M3 ends with E078. v1.0 ships `configs/default.yaml` as it is (D062: the contrastive encoder
+  with short-fragment views), the taxonomy mode (`configs/taxonomy.yaml`) and per-bin reassembly
+  (`reassemble: own`, D061's recipe) as options.
+- E078's two regressions on gold-standard contigs (marine 17 NC and GI 0.012 purity below the
+  pre-encoder default) are reported as limitations of v1 and are v1.1's first item, as the rule
+  written before the runs said. They do not change v1.
+- TaxVAMB and COMEBin on real reads become a free GPU addendum (Kaggle or the owner's Mac):
+  TaxVAMB's CPU training projected to about 9 hours on the cohort.
+- Reassembly stays an option. Its stage time is now measured at 104 minutes on the cohort
+  (against the binner's 122), adding 33 NC in the taxonomy mode and 32 in the default.
+
+**Why.** v1 leads every binner run on every human dataset, including the sealed test sites
+(152 and 163 NC against SemiBin2's 113 and 103) and six real people it never saw (223 against
+165). The credits left cover storage, not another upgrade loop.
+
+**Alternatives.** Revert the encoder for gold-standard data (loses the real-data lead it was
+chosen for, cohort 221 → 325); reassembly in the default (doubles the runtime and is a step any
+binner could use, D061); a T4 run for TaxVAMB now (a CUDA build of VAMB's environment, Spot GPU
+availability, money beyond the plan).
+
+**Revisit** when the addendum places COMEBin or TaxVAMB ahead of us on real reads, or when
+v1.1 fixes the encoder's purity on gold-standard contigs.
+
 ## D063 — 2026-12-28: the M3 milestone places v1 among today's binners (the owner)
 
 **Decision.** The milestone (E078, plan target 22) is a placement benchmark of the released

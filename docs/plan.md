@@ -515,7 +515,7 @@ first:**
     the SPAdes time on the probe; about 103–160 minutes projected on the cohort). It is a
     generic post-binning step. E076's fragment views were promoted by the owner's small-gains
     rule (D062): MQ and Q up in every paired run, NC +2 and +6, no time cost.
-22. **The M3 milestone (last, D056, D059).** Once, on the default, starting by 2027-01-06 at
+22. **The M3 milestone (E078, done 2026-12-29, D064).** Once, on the default, starting by 2027-01-06 at
     the latest: the gold-standard suite on the encoder (each card's halves' depth mapped first;
     742 is D046's reference, reported, D051), the taxonomy mode with T-rec (the cohort and
     Oral real), marine real (holdout) and the sealed test sets from a clean commit, against
@@ -525,6 +525,10 @@ first:**
     people against SemiBin2, VAMB and MetaBAT2 (COMEBin later, free); marine and GI gold
     standards (the encoder before and after); the taxonomy mode with reassembly against TaxVAMB
     on the cohort. About $9.
+    *Result (E078):* v1 leads every tool run on every human set (sealed sites 152 and 163 NC
+    against SemiBin2's 113 and 103; six people 223 against 165); marine and GI lose purity to
+    the encoder (v1.1); the taxonomy mode with reassembly reaches 371 on the cohort; TaxVAMB and
+    COMEBin need a GPU and move to a free addendum. About $9.
 
 **How M3 runs.** As M2: the Mac and offline pools for the loop, Spot VM
 jobs only to check a winner on the multi-split dev sites. A config is
