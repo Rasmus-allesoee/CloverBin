@@ -38,6 +38,7 @@ import shutil
 import subprocess
 import tempfile
 import time
+import zlib
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
@@ -94,19 +95,36 @@ class Peek:
     paired: bool
 
 
-def peek_reads(files: Sequence[str | Path]) -> Peek:
-    """Estimate a sample's reads from the first `PEEK_BYTES` of its first file."""
-    path = Path(files[0])
-    size = path.stat().st_size
+def _opening(path: Path) -> tuple[bytes, int]:
+    """The first `PEEK_BYTES` or so of a file's text, and how many bytes of the file hold it."""
     with open(path, "rb") as raw:
         packed = raw.read(2) == GZIP
         raw.seek(0)
+        if not packed:
+            text = raw.read(PEEK_BYTES)
+            return text, len(text)
+        parts, size, member = [], 0, zlib.decompressobj(31)
         try:
-            text = (gzip.GzipFile(fileobj=raw) if packed else raw).read(PEEK_BYTES)
-        except (EOFError, gzip.BadGzipFile) as exc:
+            while size < PEEK_BYTES and (block := raw.read(1 << 16)):
+                while block:
+                    if member.eof:  # a gzipped file may hold several, one after the other
+                        member = zlib.decompressobj(31)
+                    parts.append(member.decompress(block))
+                    size += len(parts[-1])
+                    block = member.unused_data.lstrip(b"\0")
+        except zlib.error as exc:
             raise ValueError(f"{path}: damaged gzip file ({exc})") from None
-        used = raw.tell()
-    whole = len(text) < PEEK_BYTES
+        if raw.tell() == path.stat().st_size and not member.eof:
+            raise ValueError(f"{path}: the gzip file ends too early (an incomplete download?)")
+        return b"".join(parts), raw.tell()
+
+
+def peek_reads(files: Sequence[str | Path]) -> Peek:
+    """Estimate a sample's reads from the start of its first file."""
+    path = Path(files[0])
+    size = path.stat().st_size
+    text, used = _opening(path)
+    whole = used == size
     lines = text.split(b"\n")
     if text[:1] == b"@":
         records = text.count(b"\n") / 4
@@ -231,11 +249,17 @@ class SamStream:
 
 
 def _failure(command: Sequence[str], code: int, said: str) -> str:
+    """What went wrong, for the user; the mapper's own words go to the log."""
     progress.log(f"{shlex.join(command)}\n{said}")
+    if re.search(r"UnexpectedEof|fastq\.rs|corrupt", said):  # it was in the middle of the reads
+        files = " or ".join(command[command.index("-M") + 3 :])
+        return (f"strobealign could not read {files} to the end: the file is damaged, or its "
+                "download was not complete")  # fmt: skip
     lines = [x.strip() for x in said.splitlines() if x.strip()]
-    why = next((x for x in lines if re.search(r"error|panicked|invalid", x, re.I)), "")
-    why = why or (lines[-1] if lines else "no message")
-    return f"strobealign stopped with exit code {code}: {why}"
+    at = next((i for i, x in enumerate(lines) if re.search(r"error|panicked|invalid", x, re.I)), -1)
+    # a crash says where on one line and why on the next
+    why = " ".join(lines[at : at + 2] if at >= 0 and lines[at].endswith(":") else lines[at:][:1])
+    return f"strobealign stopped with exit code {code}: {why or 'no message'}"
 
 
 def build_index(contigs: Path, folder: Path, read_length: int, threads: int) -> Path:

@@ -17,7 +17,7 @@ from cloverbin.cli import main
 from cloverbin.io import read_bins
 from cloverbin.pipeline import Config, run
 from cloverbin.progress import Reporter
-from cloverbin.screen import Screen, depth_block, print_summary, sparkline
+from cloverbin.screen import Screen, depth_block, groupings, print_summary, sparkline
 from cloverbin.summary import bin_rows, count_tiers, summarise, tier
 
 SPLIT = dict(
@@ -120,8 +120,8 @@ def test_the_display_fits_its_window(width, height, picture):
     assert sum(any(s.title in x for x in text) for s in r.stages) == len(r.stages)
 
 
-def test_a_block_rises_each_time_the_depth_doubles():
-    glyphs = [depth_block(d)[0] for d in (0, 0.5, 1, 2, 4, 8, 16, 32, 64, 5000)]
+def test_a_block_rises_each_time_the_depth_triples():
+    glyphs = [depth_block(d)[0] for d in (0, 0.05, 0.1, 0.3, 1, 3, 10, 30, 100, 5000)]
     assert "".join(glyphs) == "·▁▂▃▄▅▆▇██"
 
 
@@ -142,6 +142,37 @@ def test_the_bins_so_far_are_told_when_a_step_changed_them(tmp_path):
         "3 (2 near-complete, 1 medium, 0 low)", "3 (3 near-complete, 0 medium, 0 low)"]  # fmt: skip
     progress.tally(lambda: 1 / 0)  # without a reporter it is not even counted
     progress.warn("nobody hears")
+
+
+def test_the_time_left_knows_the_steps_that_come_again(monkeypatch):
+    now = [100.0]
+    monkeypatch.setattr(progress.time, "perf_counter", lambda: now[0])
+    r = Reporter("off", eta_from=0.0)
+    r.plan({k: progress.WEIGHTS[k] for k in ("genes", "features", "pooled")})
+    with r.stage("genes"):
+        now[0] += 1000
+    with r.stage("features") as st:
+        st.total(10)
+        now[0] += 60
+        st.advance(6)  # by its own pace 40 s more; then the genes again, and the rest by weight
+        rest = 11 * (12.8 / 14.8) * 1060 / (4 + 0.6 * 50)
+        assert r.seconds_left() == pytest.approx(40 + 700 + rest, rel=0.01)
+        now[0] += 40
+    pooled = r.stage("pooled").__enter__()
+    pooled.phases(progress.POOLED_WEIGHTS)
+    with r.stage("genes") as inner:
+        inner.total(4)
+        now[0] += 200
+        inner.advance(1)
+        assert 600 < r.seconds_left() < 1100
+    assert r.seconds_left() < 500  # a phase that is done takes no more time
+    pooled.end()
+
+
+def test_groupings_run_from_the_fewest_to_the_most():
+    lines = groupings({"rows": [("net 1", [60, 91, 122, -1]), ("net 2", [-1] * 4)]}, 70)
+    assert lines[0].plain == "net 1  ▁▄█·" and lines[1].plain == "net 2  ····"
+    assert "60 to 122 genome-size groups" in lines[2].plain
 
 
 def test_a_short_command_shows_one_moving_line():

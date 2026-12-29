@@ -28,7 +28,16 @@ separator or table surfaced only after gene calling. The marker reference defaul
 writes to the same terminal, and does not know how many reads there are); mapping inside
 `cloverbin run` (one failure would cost both, and the depth is reused between runs).
 
-**Revisit** when the read numbers estimated from a file's start prove far off on real data.
+**Tried on real reads (2026-12-30).** Two people of the gut cohort (D10, D24; contigs of at least
+10 kb, on the Mac): `cloverbin run` for 33 minutes with the cohort's depth, and `cloverbin map`
+on the first 500,000 pairs of each. The display never stood still for more than 1.3 s, and the
+number of reads was estimated within about 1%. Four things changed: the time left had said "3 min"
+for nine minutes, because the co-assembly step repeats the gene search (it now expects a
+repeated step to take its share of the first time); the mapping picture starts at 0.1x, for
+shallow samples; the clustering picture runs from the fewest to the most groups; and a cut-off
+reads file is named as such.
+
+**Revisit** the picture with tens of samples, which has only been drawn in tests.
 
 ## D067 — 2026-12-29: runs show live progress, end with a summary, and name bins one way
 

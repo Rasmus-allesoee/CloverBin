@@ -27,8 +27,10 @@ with the live display so does whatever libraries and tools write to stderr.
 
 The overall bar weighs each step by its typical share of a run's time (`WEIGHTS`, from the
 logged benchmark runs of E078), so it moves with time rather than with the number of steps.
-The time left is an extrapolation from it, shown only from `ETA_FROM` on; on those runs it was
-within about a third of the truth most of the time, so it is rounded and called rough.
+
+The time left adds up what is still to come: the running step by its own pace, a phase that
+repeats an earlier step by that step's time (`REPEATS`), and the rest by its weight and the
+run's pace so far. It is shown only from `ETA_FROM` on, rounded, and called rough.
 """
 
 from __future__ import annotations
@@ -69,6 +71,14 @@ STEPS: dict[str, tuple[str, float, str]] = {
     "download": ("Download markers", 1, "Fetching the marker gene profiles"),
 }  # fmt: skip
 WEIGHTS = {key: weight for key, (_, weight, _) in STEPS.items()}
+# The phases of the co-assembly step and their typical shares of its time (the same runs).
+POOLED_WEIGHTS = {"genes": 2, "markers": 3, "profile": 1, "cluster": 6, "select": 0.3,
+                  "recruit": 2.5}  # fmt: skip
+# The co-assembly step does these steps again on its own contigs: how long that takes, against
+# the first time (typical of the logged runs; about 0.4 to 1 for genes and markers, which follow
+# how many bases the linked contigs have).
+REPEATS = {"genes": 0.7, "markers": 0.7, "cluster": 0.35, "select": 0.25, "recruit": 0.7}
+OWN_PACE_FROM = 0.1  # share of a step done before its own pace tells when it ends
 ETA_FROM = 0.3  # share of the run done before a time left is shown (the networks half trained)
 
 
@@ -158,6 +168,7 @@ class Stage(NullStage):
     phase: Stage | None = None  # the phase running now
     phases_done: float = 0.0  # weights of the finished phases
     phase_weights: float = 0.0  # weights of all phases, if known (`phases`)
+    finished: set = field(default_factory=set)  # the phases done
     _total: float = 0.0
     _count: float = 0.0
     _read: Callable[[], float] | None = None
@@ -341,6 +352,7 @@ class Reporter:
         self._stack.remove(st)
         if st.parent is not None:
             st.parent.phases_done += st.parent._phase_weight.get(st.key, 0.0)
+            st.parent.finished.add(st.key)
             st.parent.phase = None
         what = "FAILED" if st.state == "failed" else (st.result or "done")
         self.line(f"{self.where(st)}: {what} ({clock(st.seconds)})")
@@ -379,11 +391,34 @@ class Reporter:
         return part / whole if whole else 0.0
 
     def seconds_left(self) -> float | None:
-        """A rough extrapolation, or None while it would mislead."""
+        """A rough estimate (see the module docstring), or None while it would mislead."""
         share = self.share()
         if share < self.eta_from or share >= 1:
             return None
-        return (time.perf_counter() - self.started) * (1 - share) / share
+        now = time.perf_counter()
+        pace = (now - self.started) / (share * sum(s.weight for s in self.stages))
+        took = {s.key: s.seconds for s in self.stages if s.state == "done"}
+        return sum(self._left(s, pace, took, now) for s in self.stages)
+
+    def _left(self, st: Stage, pace: float, took: Mapping[str, float], now: float) -> float:
+        """Seconds a step still needs: `pace` is seconds per weight, `took` the steps done."""
+        if st.state in ("done", "failed"):
+            return 0.0
+        phases = st._phase_weight or (POOLED_WEIGHTS if st.key == "pooled" else {})
+        if phases:
+            running = st.phase
+            scale = st.weight / sum(phases.values())
+            left = self._left(running, pace * scale, {}, now) if running is not None else 0.0
+            for key, weight in phases.items():
+                if key in st.finished or (running is not None and key == running.key):
+                    continue
+                again = key in REPEATS and key in took
+                left += REPEATS[key] * took[key] if again else weight * scale * pace
+            return left
+        share = st.share() or 0.0
+        if st.state == "running" and share >= OWN_PACE_FROM:
+            return (now - st.started) * (1 - share) / share
+        return st.weight * pace * (1 - share)
 
     # --- what the run found and should tell -------------------------------------------------
 

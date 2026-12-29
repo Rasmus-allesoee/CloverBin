@@ -15,8 +15,8 @@
 - **`cloverbin map`** (new): from the reads to the two depth tables in one command. It runs
   strobealign on every sample with the same live display, log, `--json` and exit codes as
   `cloverbin run`, and resumes after an interruption. It reports how much of each sample maps,
-  and warns if little does or if two samples' files look swapped. The depth is the same as from
-  the steps by hand.
+  and warns if little does or if two samples' files look swapped. An incomplete reads file is
+  named as such. The depth is the same as from the steps by hand.
 - **`cloverbin show`** (new): a finished run's summary again, with every bin, or the end of an
   unfinished run's log.
 - `cloverbin run` counts the bins found so far, shows the groupings as they are made, and puts

@@ -868,7 +868,7 @@ def _v0(
         if k == 0:
             pictured.clear()
         name = f"{sample_names[s]} " if len(sample_names) > 1 else ""
-        pictured.append((f"{name}network {k + 1}" if networks > 1 else name or "all", read))
+        pictured.append((f"{name}net {k + 1}" if networks > 1 else name or "all", read))
         st.watch(lambda: sum(k >= 0 for k in read()) * m)
         st.detail(lambda: {"kind": "groupings",
                            "rows": [(label, each()) for label, each in list(pictured)]})
@@ -1076,11 +1076,6 @@ def _v0(
     return binning, stats, artifacts
 
 
-# The phases of the pooled pass and their typical shares of its time (E078's runs).
-POOLED_WEIGHTS = {"genes": 2, "markers": 3, "profile": 1, "cluster": 6, "select": 0.3,
-                  "recruit": 2.5}  # fmt: skip
-
-
 def _pooled(contigs_path, depth_path, binning, selection, config: Config, timings: dict, *,
             refs_dir, cache_dir, threads, separator, taxonomy_path=None):  # fmt: skip
     """The pooled pass (E065): v0 on the cross-sample pieces, joined with the per-sample bins.
@@ -1112,7 +1107,7 @@ def _pooled(contigs_path, depth_path, binning, selection, config: Config, timing
     st.end(f"{progress.count(int(parts[parts > 1].sum()), 'contig')} joined into "
            f"{progress.count(int((parts > 1).sum()), 'longer piece')}")  # fmt: skip
     st = progress.begin("pooled")
-    st.phases(POOLED_WEIGHTS)
+    st.phases(progress.POOLED_WEIGHTS)
 
     t0 = time.perf_counter()
     table = read_depth(depth_path)

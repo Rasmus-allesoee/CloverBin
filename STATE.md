@@ -1,4 +1,4 @@
-# State — 2026-12-29
+# State — 2026-12-30
 
 Overwrite this file at the end of every session. Aim for about 60 lines, but
 never drop useful, valid information to meet it (AGENTS.md).
@@ -66,9 +66,9 @@ workflow (`.github/workflows/release.yml`, trusted publishing).
 - *Also unreleased, for 1.0.1 (D068):* `cloverbin map` (reads to both depth tables in one command,
   live, resumable, without `-U`), `cloverbin show`, the bins so far and a clustering picture in
   `cloverbin run`, input files checked against each other in the first step, default refs folder
-  `~/cloverbin-refs`. On the mock data depth and bins are byte-identical to before. *Not yet tried
-  on real reads or a large dataset:* the estimated read numbers, the time left and the picture
-  with many samples; the quick start on real reads (next step 3) covers them. The README on
+  `~/cloverbin-refs`. On the mock data depth and bins are byte-identical to before. Tried on two
+  real gut samples on 2026-12-30 (D068 has what changed); *not yet tried:* tens of samples, and a
+  whole dataset of full-depth reads. The README on
   GitHub describes `cloverbin map`, which PyPI's 1.0.0 lacks (it says so): release 1.0.1 soon.
 - *Author:* Rasmus Allesøe Nielsen, in CITATION.cff (family name "Allesøe Nielsen"), LICENSE and
   pyproject.toml since 2026-12-29. PyPI 1.0.0 still says "Rasmus" (a published version's

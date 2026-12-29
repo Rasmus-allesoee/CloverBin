@@ -123,6 +123,18 @@ def test_a_mapper_that_dies_leaves_no_result(place, monkeypatch, capsys):
     assert not (out / "map.json").exists() and not list((out / "samples").iterdir())
 
 
+def test_what_a_failed_mapper_said_is_told_plainly():
+    call = ["strobealign", "-t", "200", *mapping.OPTIONS, "contigs.fna", "a_1.fq.gz", "a_2.fq.gz"]
+    cut = "Processing\nthread 'x' panicked at src/io/fastq.rs:72:55:\ncalled on UnexpectedEof"
+    told = mapping._failure(call, 101, cut)
+    assert "a_1.fq.gz or a_2.fq.gz to the end" in told and "download was not complete" in told
+    crash = "This is strobealign\nthread 'main' panicked at src/main.rs:1165:9:\nno record\nnote: x"
+    assert mapping._failure(call, 101, crash).endswith("src/main.rs:1165:9: no record")
+    assert mapping._failure(call, 1, "This is strobealign\nerror: IO").endswith("1: error: IO")
+    assert mapping._failure(call, 1, "Reading\nKilled").endswith("1: Killed")
+    assert mapping._failure(call, -9, "").endswith("no message")
+
+
 def test_a_missing_strobealign_says_how_to_get_it(place, monkeypatch, capsys):
     monkeypatch.setenv("PATH", str(place / "nowhere"))
     assert main(argv(place)) == 1
@@ -164,6 +176,18 @@ def test_the_number_of_reads_is_estimated(tmp_path, monkeypatch):
     monkeypatch.setattr(mapping, "PEEK_BYTES", 1 << 15)
     part = mapping.peek_reads([fastq(tmp_path / "b.fq", 5000, 100)])
     assert part.templates == pytest.approx(5000, rel=0.05)
+    letters = np.random.default_rng(1).choice(list("ACGT"), (20000, 100))
+    fastq_text = "".join(f"@r{i}\n{''.join(x)}\n+\n{'I' * 100}\n" for i, x in enumerate(letters))
+    packed = gzip.compress(fastq_text.encode())
+    (tmp_path / "c.fq.gz").write_bytes(packed)
+    monkeypatch.setattr(mapping, "PEEK_BYTES", 1 << 20)
+    assert mapping.peek_reads([tmp_path / "c.fq.gz"]).templates == pytest.approx(20000, rel=0.02)
+    (tmp_path / "d.fq.gz").write_bytes(packed[: 1 << 16])  # a download that stopped
+    with pytest.raises(ValueError, match="ends too early"):
+        mapping.peek_reads([tmp_path / "d.fq.gz"])
+    members = [gzip.compress(b"@%d\nAC\n+\nII\n" % i) for i in (1, 2)]
+    (tmp_path / "two.fq.gz").write_bytes(b"".join(members))
+    assert mapping.peek_reads([tmp_path / "two.fq.gz"]).templates == 2
     for text, why in (("", "no reads"), ("hello\n", "not a FASTQ")):
         (tmp_path / "bad.fq").write_text(text)
         with pytest.raises(ValueError, match=why):

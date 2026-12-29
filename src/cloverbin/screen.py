@@ -22,6 +22,7 @@ import math
 import os
 import textwrap
 import time
+from bisect import bisect_right
 from collections.abc import Mapping, Sequence
 from typing import TextIO
 
@@ -39,6 +40,7 @@ GREEN, SOFT, WARN, BAD = "#2ea05a", "#7cbe3c", "#c98a1b", "#d0453e"
 OPENING = "·✢✣✤"  # a clover opening
 SPIN = "✢✣✤✤✣✢·"
 BLOCKS = "▁▂▃▄▅▆▇█"
+DEPTHS = (0.1, 0.3, 1, 3, 10, 30, 100)  # where a depth's block gets higher: shallow to deep samples
 MAX_WIDTH = 100
 TITLE = 21  # width of the step titles' column
 
@@ -147,10 +149,8 @@ def _height(level: float) -> tuple[str, str]:
 
 
 def depth_block(depth: float) -> tuple[str, str]:
-    """A depth as a block: one step higher each time it doubles, full from 64x."""
-    if depth < 0.02:
-        return "·", "bright_black"
-    return _height(0.0 if depth < 1 else min(1.0, (math.floor(math.log2(depth)) + 1) / 7))
+    """A depth as a block, one step higher each time it triples (`DEPTHS`)."""
+    return ("·", "bright_black") if depth < 0.01 else _height(bisect_right(DEPTHS, depth) / 7)
 
 
 def coverage(detail: dict, width: int, rows: int = 6) -> list[Text]:
@@ -185,17 +185,18 @@ def coverage(detail: dict, width: int, rows: int = 6) -> list[Text]:
         text = "" if mapped is None else ">99%" if 0.99 < mapped < 1 else f"{mapped:.0%}"
         lines.append(line.append(f" {text}", "bold" if not r["done"] else "default"))
     key = Text(f"{'depth':<{label}}  ", "bright_black")
-    steps = ((0.0, "none"), (0.5, "under 1×"), (2, "2×"), (8, "8×"), (64, "64× and up"))
+    steps = ((0.0, "none"), (0.05, "under 0.1×"), (1, "1×"), (10, "10×"), (100, "100×"))
     for depth, words in steps:
         key.append(*depth_block(depth)).append(f" {words}  ", "bright_black")
     return [*lines, key]
 
 
 def groupings(detail: dict, width: int) -> list[Text]:
-    """A block for each finished clustering: higher, more of its clusters are genome-size."""
+    """A block for each finished clustering: from the fewest genome-size clusters to the most."""
     lines = []
     rows = detail["rows"]
-    most = max((max(found) for _, found in rows), default=0)
+    counts = [k for _, found in rows for k in found if k >= 0]
+    least, most = min(counts, default=0), max(counts, default=0)
     label = max((len(name) for name, _ in rows), default=0)
     room = max(1, width - label - 2)
     for name, found in rows:
@@ -203,11 +204,12 @@ def groupings(detail: dict, width: int) -> list[Text]:
         step = max(1, math.ceil(len(found) / room))
         for i in range(0, len(found), step):
             k = max(found[i : i + step])
-            line.append(*(("·", "bright_black") if k < 0 else _height(k / max(1, most))))
+            level = (k - least) / (most - least) if most > least else 1.0
+            line.append(*(("·", "bright_black") if k < 0 else _height(level)))
         lines.append(line)
     if most > 0:
-        lines.append(Text(f"a block for each way to group the contigs, up to {most:,} genome-size "
-                          "groups", "bright_black"))  # fmt: skip
+        lines.append(Text(f"a block for each way to group the contigs: {least:,} to {most:,} "
+                          "genome-size groups", "bright_black"))  # fmt: skip
     return lines
 
 
