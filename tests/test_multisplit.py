@@ -248,3 +248,23 @@ def test_binbench_run_passes_the_cards_separator(
     assert record["metrics"]["nc_genome_sample_pairs"] == PAIRS
     run_json = tmp_path / "runs" / record["run_id"] / "binner" / "run.json"
     assert json.loads(run_json.read_text())["inputs"]["separator"] == "C"
+
+
+def test_contigs_joins_assemblies_in_sample_blocks(tmp_path, capsys):
+    from binner.cli import main
+    from binner.io import read_fasta
+    from binner.multisplit import sample_index
+
+    (tmp_path / "a.fa").write_text(">k1\nACGT\n>k2 x\nAC\n")
+    (tmp_path / "b.fa").write_text(">k1\nGGGG\n")
+    out = tmp_path / "joined.fna.gz"
+    argv = ["contigs", "--out", str(out), "--min-length", "3"]
+    assert main([*argv, f"S1={tmp_path / 'a.fa'}", f"S2={tmp_path / 'b.fa'}"]) == 0
+    assert "2 contigs from 2 samples" in capsys.readouterr().out
+    records = list(read_fasta(out))
+    assert records == [("S1Ck1", "ACGT"), ("S2Ck1", "GGGG")]
+    codes, names = sample_index([r[0] for r in records], "C")
+    assert list(names) == ["S1", "S2"] and codes.tolist() == [0, 1]
+    for bad in (["CS1=" + str(tmp_path / "a.fa")], ["S1", "x"], [f"S1={tmp_path / 'a.fa'}"] * 2):
+        with pytest.raises((SystemExit, ValueError)):
+            main([*argv, *bad])

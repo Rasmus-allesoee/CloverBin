@@ -3,12 +3,15 @@
 Inputs are an assembly (FASTA, optionally gzipped) and a depth table (TSV: one
 row per contig, one column per sample). The output is a binning: a TSV mapping
 each binned contig to a bin label. Unbinned contigs are simply absent.
+
+`join_assemblies` makes the multi-split input from per-sample assemblies: one FASTA
+whose ids are `<sample><separator><contig id>`, each sample one block.
 """
 
 from __future__ import annotations
 
 import gzip
-from collections.abc import Iterable, Iterator, Mapping
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -52,6 +55,39 @@ def read_fasta(path: str | Path) -> Iterator[tuple[str, str]]:
                 chunks.append(line)
     if name is not None:
         yield name, "".join(chunks).upper()
+
+
+def join_assemblies(
+    assemblies: Sequence[tuple[str, str | Path]], out: str | Path, separator: str = "C",
+    min_length: int = 0,
+) -> dict[str, int]:  # fmt: skip
+    """Write per-sample assemblies as one multi-split FASTA; returns contigs per sample.
+
+    Each contig's id becomes sample + separator + its own id, and each sample's contigs
+    stay one block, as `binner depth sample --separator` and `binner run --separator`
+    expect. Contigs shorter than `min_length` are left out. Sample names must be
+    unique, non-empty and free of the separator (the id is split at its first one).
+    """
+    names = [name for name, _ in assemblies]
+    for name in names:
+        if not name or separator in name:
+            raise ValueError(f"sample name {name!r} must be non-empty and free of {separator!r}")
+    if len(set(names)) != len(names):
+        raise ValueError("duplicate sample names")
+    out = Path(out)
+    partial = out.with_name(out.name + ".partial")
+    opener = gzip.open if out.suffix == ".gz" else open
+    counts: dict[str, int] = {}
+    with opener(partial, "wt") as handle:
+        for name, path in assemblies:
+            counts[name] = 0
+            for contig, seq in read_fasta(path):
+                if len(seq) < min_length:
+                    continue
+                handle.write(f">{name}{separator}{contig}\n{seq}\n")
+                counts[name] += 1
+    partial.replace(out)
+    return counts
 
 
 @dataclass(frozen=True)

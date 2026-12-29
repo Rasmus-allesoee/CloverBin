@@ -2,6 +2,8 @@
 
 - `binner run ...`: bin an assembly (`binner.pipeline`); `--config` takes a YAML file or a
   preset name (`binner.presets`: default, the released configuration, or taxonomy).
+- `binner contigs --out FILE SAMPLE=FASTA ...`: per-sample assemblies joined into one
+  multi-split FASTA with sample-prefixed ids (`binner.io.join_assemblies`).
 - `binner refs [--refs DIR] [--from FILE]`: download (or copy) the marker panel's HMM file,
   checked against its SHA-256 (`binner.markers`).
 - `binner taxa --metabuli FILE --out FILE`: a taxa file for v0's taxonomy mode from
@@ -71,6 +73,21 @@ def main(argv: list[str] | None = None) -> int:
         "--reads, about doubles the runtime)",
     )  # fmt: skip
 
+    p_contigs = sub.add_parser(
+        "contigs", help="join per-sample assemblies into one multi-split FASTA"
+    )
+    p_contigs.add_argument("--out", required=True, help="FASTA to write (.gz allowed)")
+    p_contigs.add_argument(
+        "--separator", default="C", help="between sample name and contig id (default: C)"
+    )
+    p_contigs.add_argument(
+        "--min-length", type=int, default=0, help="leave out shorter contigs (default: keep all)"
+    )
+    p_contigs.add_argument(
+        "assemblies", nargs="+", metavar="SAMPLE=FASTA",
+        help="each sample's name and assembly; use the same names for depth and --reads",
+    )  # fmt: skip
+
     p_refs = sub.add_parser("refs", help="download the marker gene reference (once)")
     p_refs.add_argument("--refs", help="folder to put it in (default: $BINNER_REFS)")
     p_refs.add_argument(
@@ -130,6 +147,17 @@ def main(argv: list[str] | None = None) -> int:
         )  # fmt: skip
         json.dump(result.stats, sys.stdout, indent=1)
         sys.stdout.write("\n")
+    elif args.command == "contigs":
+        from binner.io import join_assemblies
+
+        pairs = []
+        for item in args.assemblies:
+            name, sep, path = item.partition("=")
+            if not sep:
+                parser.error(f"contigs: {item!r} is not SAMPLE=FASTA")
+            pairs.append((name, path))
+        counts = join_assemblies(pairs, args.out, args.separator, args.min_length)
+        print(f"{sum(counts.values())} contigs from {len(counts)} samples written to {args.out}")
     elif args.command == "refs":
         import os
 
