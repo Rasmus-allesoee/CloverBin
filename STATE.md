@@ -3,8 +3,8 @@
 Overwrite this file at the end of every session. Aim for about 60 lines, but
 never drop useful, valid information to meet it (AGENTS.md).
 
-**M3 is closed (D064). E078, the milestone, is done: v1 leads every binner we ran, on every
-human dataset** (`experiments/E078-m3-milestone/`; every number below is in `results/runs.jsonl`).
+**CloverBin v1.0.0 is released on GitHub (D065); PyPI waits on one step by the owner, Bioconda
+on review. M3 is closed (D064): v1 leads every binner we ran, on every human dataset** (`experiments/E078-m3-milestone/`; every number below is in `results/runs.jsonl`).
 
 | Dataset | v1 default (D062) | Others on the same contigs |
 | --- | --- | --- |
@@ -34,7 +34,27 @@ writes one FASTA per bin and sample (`bins/<sample>_<bin>.fa`, as the harness sc
 from the run log (`docs/figures/make_figures.py --png`), CITATION.cff, CHANGELOG.md, and a PyPI
 workflow (`.github/workflows/release.yml`, trusted publishing).
 
-RELEASE_STATUS
+**Release status (2026-12-29):**
+- *Tag and GitHub release:* `v1.0.0` on main (bbed29e), the release with the wheel and sdist:
+  https://github.com/Rasmus-allesoee/binner/releases/tag/v1.0.0. CI passed on the commit. Main
+  and `release-v1` are the same commit.
+- *PyPI: not yet published.* The release workflow (run 52542808104) built and checked the
+  package; its publish job failed as expected: PyPI has no trusted publisher yet. The owner
+  adds one at https://pypi.org/manage/account/publishing/ ("pending publisher": project
+  `cloverbin`, owner `Rasmus-allesoee`, repository `binner`, workflow `release.yml`,
+  environment `pypi`); then `gh run rerun 52542808104 --failed` publishes, and
+  `pip install cloverbin` should be checked.
+- *Bioconda:* pull request bioconda/bioconda-recipes#74122 (fork `Rasmus-allesoee/bioconda-recipes`,
+  branch `add-cloverbin`, `recipes/cloverbin/meta.yaml`); it builds from the tag's archive
+  (sha256 `20f60c17…e8f3`). Answer its lint or review comments; after the merge, say so in the
+  README (it now says the recipe is under review) and add PyPI and Bioconda badges.
+- *Checked before release:* 266 tests; the wheel installed in a clean environment ran the whole
+  quick start (contigs, strobealign, depth, refs download, run) on a two-sample simulation of
+  five CAMI II skin genomes in 3.5 minutes and 1 GB, writing 9 per-sample bins of the planted
+  genomes' sizes. The quick start on real reads, and on Apple Silicon, is still to do.
+- *Open:* the package lists the author as "Rasmus" (the GitHub name; a full name needs the
+  owner); the repository is still called `binner` (renaming it to `CloverBin` is the owner's
+  choice; GitHub redirects old links).
 
 ## Configs
 
@@ -65,18 +85,21 @@ RELEASE_STATUS
   Before then, choose which prepared datasets to copy to the owner's Mac (about $0.12/GB);
   deleting the public read mirrors (fetchable again from CAMI and ENA) needs the owner's OK.
 
-## Next step: the v1.0 release
+## Next step: finish publishing, then the new Mac
 
-1. Get the owner's answers on the name and the license.
-2. Merge `main` into `release-v1`; apply the name, LICENSE and version; write the README.
-3. `pixi run check`; build the wheel and sdist; tag `v1.0.0`; GitHub release; PyPI; Bioconda
-   recipe (a pull request to bioconda-recipes).
-4. Before 2027-01-12: the bucket copy decision.
-5. After 2027-01-05, free: the quick start on the owner's Mac; COMEBin and TaxVAMB on the six
-   people (Kaggle GPU) as E078's addendum; v1.1 (the encoder's purity on gold-standard contigs).
+1. Owner: add the PyPI trusted publisher (values above); then rerun the publish job and check
+   `pip install cloverbin` in a fresh environment.
+2. Bioconda #74122: fix what its CI or reviewers ask; after the merge, update the README
+   (install line, badges) in a v1.0.1 or with the next release.
+3. Before 2027-01-12: the credits cover storage only (about $6.5 of bucket and boot disks to
+   then); decide which prepared datasets to copy to the owner's Mac (about $0.12/GB egress)
+   and whether to delete the public read mirrors (342 GiB, fetchable again; owner's OK).
+4. From 2026-12-30, free, on the owner's new Mac (M5 Pro, 48 GB) and Kaggle: the quick start on
+   real reads with pixi and pip on Apple Silicon; COMEBin and TaxVAMB on the six people (E078's
+   addendum); then v1.1 (the encoder's purity on gold-standard contigs).
 
-> Continue in the binner repo: prepare the v1.0 release on branch `release-v1`. Read STATE.md,
-> AGENTS.md, D064 and `experiments/E078-m3-milestone/README.md`. Merge main into release-v1,
-> apply the owner's package name and license, write the README from E078's results, run the
-> checks, then tag v1.0.0 and publish (GitHub release, PyPI, Bioconda: approved). Follow
-> AGENTS.md's hard rules; no VM spend.
+> Continue in the binner repo (CloverBin). Read STATE.md and AGENTS.md. If the owner has added
+> the PyPI trusted publisher, rerun the release workflow's publish job and verify `pip install
+> cloverbin`; check the Bioconda pull request #74122 and answer its CI or reviewers. Then, on
+> the owner's new Apple Silicon Mac, run the README's quick start end to end on a real sample
+> pair and record the runtime. No VM spend.
