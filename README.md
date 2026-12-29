@@ -283,8 +283,9 @@ Bins under 200 kb are not written. `--no-fasta` writes `bins.tsv` without the FA
   bins, their quality, per-sample counts, notes, the output files and the next command. A
   failed run prints `status: "failed"` with the `step`, the `error` and the `log`.
   `cloverbin map ... --json` does the same for the mapping.
-- `cloverbin show FOLDER --json` gives the same object for a folder of either command later. For
-  one that failed or is not finished it says so, with the end of the log, and exits with 1.
+- `cloverbin show FOLDER --json` prints that object again later, for any output folder of
+  `cloverbin run` or `cloverbin map`. If the run failed or has not finished, it prints the error
+  or the last lines of the log instead, and the exit code is 1.
 - Exit codes: 0 finished, 1 failed, 2 wrong options, 130 interrupted. `run.json` (or `map.json`)
   is written last, with `"status": "complete"`.
 - Files that do not go together (another assembly's depth table, a wrong separator, a sample
