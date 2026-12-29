@@ -479,12 +479,12 @@ def _report(slot: int, epoch: int, epochs: int, loss) -> None:
 
 
 def _detail(jobs, members: int, shares, losses) -> dict:
-    """The display's detail: each sample's trainings, and the mean loss at each moment."""
+    """The display's picture: each sample's trainings, and the mean loss at each moment."""
     done = list(shares)
     cells = [(jobs[k][0], done[k : k + members]) for k in range(0, len(jobs), members)]
     table = np.array(losses).reshape(len(jobs), LOSS_POINTS)
     curve = [float(c[c != 0].mean()) for c in table.T if (c != 0).any()]
-    return {"cells": cells, "loss": curve}
+    return {"kind": "networks", "cells": cells, "loss": curve}
 
 
 def _task(slot, seqs, h1, h2, params: EncoderParams, threads: int, cache_dir=None, own=None):

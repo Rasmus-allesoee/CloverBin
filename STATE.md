@@ -63,6 +63,13 @@ workflow (`.github/workflows/release.yml`, trusted publishing).
   1.0.1 Bioconda recipe needs `rich` as a run requirement.** strobealign 0.20.0 crashes with `-U`
   and `-N` on a pair without any alignment record (seen only on simulated reads whose fragments
   all had one length); dropping `-U` avoids it.
+- *Also unreleased, for 1.0.1 (D068):* `cloverbin map` (reads to both depth tables in one command,
+  live, resumable, without `-U`), `cloverbin show`, the bins so far and a clustering picture in
+  `cloverbin run`, input files checked against each other in the first step, default refs folder
+  `~/cloverbin-refs`. On the mock data depth and bins are byte-identical to before. *Not yet tried
+  on real reads or a large dataset:* the estimated read numbers, the time left and the picture
+  with many samples; the quick start on real reads (next step 3) covers them. The README on
+  GitHub describes `cloverbin map`, which PyPI's 1.0.0 lacks (it says so): release 1.0.1 soon.
 - *Author:* Rasmus Allesøe Nielsen, in CITATION.cff (family name "Allesøe Nielsen"), LICENSE and
   pyproject.toml since 2026-12-29. PyPI 1.0.0 still says "Rasmus" (a published version's
   metadata cannot change); it shows the full name from the next release.

@@ -1,17 +1,28 @@
 """The live display and the final summary, drawn with rich.
 
 `Screen` draws a `cloverbin.progress.Reporter` ten times a second while a run works: the
-steps as a checklist, the running step's bar with what it is doing, and at the bottom a row of
-clovers that open one by one as the whole run advances. It only reads the reporter's state.
+steps as a checklist, the running step's bar with what it is doing, and at the bottom the bins
+found so far and a row of clovers that open one by one as the whole run advances. It only reads
+the reporter's state. The window's title shows the share done, for a run in another tab.
 
-`print_summary` prints a finished run's result (`cloverbin.summary`) for people. Colours follow
-the terminal: none when the output is not one, or with NO_COLOR set.
+Some steps have a picture of their own (`PICTURES`), drawn from what `Stage.detail` returns:
+- `networks`: every sample's networks filling up as they train, and the falling loss;
+- `coverage`: how deep each sample's reads cover every sample's contigs, as the reads land;
+- `groupings`: the ways the contigs were grouped so far, and how many genome-size groups each
+  found.
+
+`print_summary` prints a finished run's result (`cloverbin.summary`) for people, `print_map` a
+finished mapping's (`cloverbin.mapping`) and `say` the one line of a short command. Colours
+follow the terminal: none when the output is not one, or with NO_COLOR set.
 """
 
 from __future__ import annotations
 
+import math
 import os
+import textwrap
 import time
+from collections.abc import Mapping, Sequence
 from typing import TextIO
 
 from rich.console import Console, ConsoleDimensions, Group
@@ -100,7 +111,7 @@ def sparkline(values: list[float]) -> str:
 
 
 def networks(detail: dict, width: int) -> list[Text]:
-    """The training's detail: every sample's networks filling up, and the falling loss."""
+    """Every sample's networks filling up as they train, and the falling loss."""
     lines = []
     cells = detail.get("cells", [])
     strip = Text()
@@ -130,6 +141,79 @@ def networks(detail: dict, width: int) -> list[Text]:
     return lines
 
 
+def _height(level: float) -> tuple[str, str]:
+    """A block of height `level` (0 to 1) and its colour."""
+    return BLOCKS[min(7, int(level * 7.999))], _hex(_mix(DEEP, LIGHT, level))
+
+
+def depth_block(depth: float) -> tuple[str, str]:
+    """A depth as a block: one step higher each time it doubles, full from 64x."""
+    if depth < 0.02:
+        return "·", "bright_black"
+    return _height(0.0 if depth < 1 else min(1.0, (math.floor(math.log2(depth)) + 1) / 7))
+
+
+def coverage(detail: dict, width: int, rows: int = 6) -> list[Text]:
+    """A row for each sample's reads, a group of cells for each sample's contigs."""
+    shown = detail["rows"][-rows:]
+    if not shown:
+        return []
+    names, per = detail["assemblies"], detail["per"]
+    label = max(5, min(12, max(len(r["sample"]) for r in shown)))
+    head = Text(f"{'reads':<{label}}  ", "bright_black")
+    cells = len(shown[0]["depth"])
+    if per >= 3:
+        for name in names:
+            title = f"{name} contigs" if len(names) > 1 and len(name) + 8 <= per else name
+            head.append(f"{title[:per]:<{per}} ", "bright_black")
+    else:
+        what = "a cell for each sample" if per or cells == len(names) else "all samples in order"
+        title = f"contigs, {what}"
+        wide = cells + (len(names) if per else 1)
+        head.append(f"{title[:wide]:<{wide}}", "bright_black")
+    lines = [head.append(" mapped", "bright_black")]
+    if len(detail["rows"]) > len(shown):
+        lines.append(Text(f"+{len(detail['rows']) - len(shown)} samples mapped", "bright_black"))
+    for r in shown:
+        line = Text(f"{r['sample'][:label]:<{label}}  ", "default")
+        for i, depth in enumerate(r["depth"]):
+            line.append(*depth_block(depth))
+            if per and (i + 1) % per == 0:
+                line.append(" ")
+        line.append("" if per else " ")
+        mapped = r["mapped"]
+        text = "" if mapped is None else ">99%" if 0.99 < mapped < 1 else f"{mapped:.0%}"
+        lines.append(line.append(f" {text}", "bold" if not r["done"] else "default"))
+    key = Text(f"{'depth':<{label}}  ", "bright_black")
+    steps = ((0.0, "none"), (0.5, "under 1×"), (2, "2×"), (8, "8×"), (64, "64× and up"))
+    for depth, words in steps:
+        key.append(*depth_block(depth)).append(f" {words}  ", "bright_black")
+    return [*lines, key]
+
+
+def groupings(detail: dict, width: int) -> list[Text]:
+    """A block for each finished clustering: higher, more of its clusters are genome-size."""
+    lines = []
+    rows = detail["rows"]
+    most = max((max(found) for _, found in rows), default=0)
+    label = max((len(name) for name, _ in rows), default=0)
+    room = max(1, width - label - 2)
+    for name, found in rows:
+        line = Text(f"{name:<{label}}  ")
+        step = max(1, math.ceil(len(found) / room))
+        for i in range(0, len(found), step):
+            k = max(found[i : i + step])
+            line.append(*(("·", "bright_black") if k < 0 else _height(k / max(1, most))))
+        lines.append(line)
+    if most > 0:
+        lines.append(Text(f"a block for each way to group the contigs, up to {most:,} genome-size "
+                          "groups", "bright_black"))  # fmt: skip
+    return lines
+
+
+PICTURES = {"networks": networks, "coverage": coverage, "groupings": groupings}
+
+
 class _Terminal(Console):
     """A console as large as the terminal it writes to (rich asks stdin, stdout and stderr)."""
 
@@ -149,7 +233,8 @@ class Screen:
         self.reporter = reporter
         self.final = False
         self.console = _Terminal(file=stream, highlight=False)
-        self.live = Live(self, console=self.console, refresh_per_second=10, transient=False,
+        self.live = Live(self, console=self.console, refresh_per_second=10,
+                         transient=reporter.brief,
                          redirect_stdout=False, redirect_stderr=False)  # fmt: skip
 
     def start(self) -> None:
@@ -158,6 +243,13 @@ class Screen:
     def stop(self) -> None:
         self.final = True  # the last picture stays: all steps, however short the window
         self.live.stop()
+        self.console.set_window_title("")  # the terminal's own title again
+
+    def name_window(self) -> None:
+        """The share done and the running step as the window's title (a no-op off a terminal)."""
+        now = self.reporter.running
+        what = now.title if now else "CloverBin"
+        self.console.set_window_title(f"✤ {self.reporter.share():.0%} {what}")
 
     def __rich__(self) -> Group:
         return self.frame(self.console.width, self.console.height)
@@ -168,6 +260,9 @@ class Screen:
         width = min(width, MAX_WIDTH) - 1
         stages = self.reporter.stages
         body: list[Text] = []
+        if self.reporter.brief:
+            now_running = self.reporter.running
+            return Group(*(self._step(now_running, width, now) if now_running else []))
         for st in stages:
             body += self._step(st, width, now)
         if not stages:
@@ -178,7 +273,8 @@ class Screen:
                 )
             ]
         head, foot = self._head(width), self._foot(width, now)
-        lines = [Text(), head, Text(), *body, Text(), *foot]
+        warnings = [line for w in self.reporter.warnings for line in self._warning(w, width)]
+        lines = [Text(), head, *warnings, Text(), *body, Text(), *foot]
         if (
             len(lines) > height - 1 and not self.final
         ):  # a short window: only the running step and the foot
@@ -202,6 +298,28 @@ class Screen:
             head.append(f"   {self.reporter.facts}", "bright_black")
         return head
 
+    def _warning(self, text: str, width: int) -> list[Text]:
+        wrapped = textwrap.wrap(text, max(20, width - 4))
+        return [Text.assemble((" ! " if i == 0 else "   ", "bold " + WARN), " ", part)
+                for i, part in enumerate(wrapped)]  # fmt: skip
+
+    def _found(self, now: float) -> list[Text]:
+        """The bins so far, and for a few seconds how the last step changed them."""
+        tallies = self.reporter.tallies
+        if not tallies or (self.final and not self.reporter.failed):  # the summary follows
+            return []
+        when, tiers = tallies[-1]
+        before = tallies[-2][1] if len(tallies) > 1 else {}
+        n = sum(tiers.values())
+        line = Text.assemble((f" {count(n, 'bin')}", "bold"),
+                             (" so far", "bright_black"))  # fmt: skip
+        for tier, k in tiers.items():
+            line.append("   ✤ ", TIER_STYLE[tier]).append(f"{k:,} {tier}")
+            change = k - before.get(tier, 0)
+            if before and change and now - when < 4 and not self.final:
+                line.append(f" {change:+,}", "bold " + (SOFT if change > 0 else WARN))
+        return [line]
+
     def _foot(self, width: int, now: float) -> list[Text]:
         r = self.reporter
         share = r.share()
@@ -209,10 +327,10 @@ class Screen:
         line = Text(" ") + field_of_clovers(share, cells, now)
         line.append(f"  {share:4.0%}", "bold")
         line.append(f"  {clock(now - r.started)}", "bright_black")
-        left = r.seconds_left()
+        left = None if self.final else r.seconds_left()
         if left is not None:
             line.append(f" · roughly {rough(left)} left", "bright_black")
-        return [line]
+        return [*self._found(now), line]
 
     def _step(self, st: Stage, width: int, now: float) -> list[Text]:
         if st.state == "waiting":
@@ -244,32 +362,46 @@ class Screen:
         inner = st.phase
         note = f"{inner.title}: {inner.text or inner.about}" if inner else (st.text or st.about)
         lines.append(Text(indent + note, "bright_black"))
-        if st._detail is not None:
-            for extra in networks(st._detail(), width - len(indent)):
+        read = (inner or st)._detail
+        if read is not None:
+            detail = read()
+            for extra in PICTURES[detail["kind"]](detail, width - len(indent)):
                 lines.append(Text(indent) + extra)
         return lines
 
 
-# --- the final summary ---------------------------------------------------------------------
+# --- results -------------------------------------------------------------------------------
 
 TIER_STYLE = {"near-complete": GREEN, "medium": WARN, "low": "bright_black"}
 MAX_ROWS = 20  # samples listed in the summary; bin_info.tsv has them all
+MAX_BINS = 40  # bins listed by `cloverbin show`
 
 
-def print_summary(summary: dict, stream: TextIO | None = None, width: int | None = None) -> None:
-    """Print a finished run's summary (`cloverbin.summary.summarise`)."""
+def _console(stream: TextIO | None = None, width: int | None = None) -> Console:
     console = Console(file=stream, highlight=False, width=width)
     if not console.is_terminal and width is None:
         console = Console(file=stream, highlight=False, width=MAX_WIDTH, no_color=True)
+    return console
+
+
+def say(text: str, seconds: float | None = None, stream: TextIO | None = None) -> None:
+    """The one line of a short command that worked."""
+    line = Text.assemble((" ✔ ", "bold " + GREEN), " ", text)
+    if seconds is not None:
+        line.append(f"   {clock(seconds)}", "bright_black")
+    _console(stream).print(line, soft_wrap=True)
+
+
+def print_summary(summary: dict, stream: TextIO | None = None, width: int | None = None,
+                  bin_rows: Sequence[Mapping] = ()) -> None:  # fmt: skip
+    """Print a finished run's summary (`cloverbin.summary.summarise`), and the bins one by one
+    if their rows of `bin_info.tsv` are given (as text)."""
+    console = _console(stream, width)
     out = console.print
     n = summary["bins"]
     samples = summary["samples"]
-    head = Text.assemble((" ✤ ", "bold " + GREEN), (count(n, "bin"), "bold"),
-                         (f" from {count(len(samples), 'sample')}", "bold"),
-                         (f"   in {clock(summary['seconds'])}", "bright_black"))  # fmt: skip
-    longest = 24 if console.width >= 84 else 8
     out()
-    out(head)
+    out(_headline(f"{count(n, 'bin')} from {count(len(samples), 'sample')}", summary["seconds"]))
     if n and summary["quality"] is not None:
         out()
         limits = {
@@ -277,24 +409,40 @@ def print_summary(summary: dict, stream: TextIO | None = None, width: int | None
             "medium": ("Medium quality", ">50% complete, <10% contaminated"),
             "low": ("Low quality", "the rest"),
         }
+        longest = 24 if console.width >= 84 else 8
+        each = math.ceil(n / longest)  # bins to a clover
         for tier, (name, rule) in limits.items():
             k = summary["quality"][tier]
             line = Text.assemble((f"   {k:>5,}  ", "bold"))
             line.append(f"{name:<15}", TIER_STYLE[tier])
-            line.append("━" * (max(1, round(longest * k / n)) if k else 0), TIER_STYLE[tier])
-            line.append(" " * (10 + 15 + longest - line.cell_len))
+            line.append("✤" * math.ceil(k / each), TIER_STYLE[tier])
+            line.append(" " * (10 + 15 + longest + 1 - line.cell_len))
             out(line.append(f"  {rule}", "bright_black"))
+        if each > 1:
+            out(Text(" " * 25 + f"✤ stands for {each} bins", "bright_black"))
     if n or len(samples) > 1:
         out()
         out(_samples_table(summary))
+    if bin_rows:
+        out()
+        out(_bins_table(bin_rows))
+    _ending(out, summary)
+
+
+def _headline(text: str, seconds: float) -> Text:
+    return Text.assemble((" ✤ ", "bold " + GREEN), (text, "bold"),
+                         (f"   in {clock(seconds)}", "bright_black"))  # fmt: skip
+
+
+def _ending(out, summary: Mapping) -> None:
+    """What every summary ends with: notes, files, and the next command."""
     if summary["notes"]:
         out()
         for note in summary["notes"]:
-            line = Text(" ! ", "bold " + WARN)
             grid = Table.grid(padding=0)
             grid.add_column(width=3, no_wrap=True)
             grid.add_column()
-            grid.add_row(line, Text(note))
+            grid.add_row(Text(" ! ", "bold " + WARN), Text(note))
             out(grid)
     out()
     out(Text(" Files", "bold"))
@@ -311,25 +459,87 @@ def print_summary(summary: dict, stream: TextIO | None = None, width: int | None
     out()
 
 
+def _percent(share: float) -> str:
+    """Never rounds up to all of it: 99.8% is ">99%"."""
+    return ">99%" if 0.99 < share < 1 else f"{share:.0%}"
+
+
+def _table(*columns: tuple[str, str]) -> Table:
+    table = Table(box=None, padding=(0, 2), header_style="bright_black", pad_edge=False)
+    for name, justify in columns:
+        table.add_column(name, justify=justify, no_wrap=True)
+    return table
+
+
+def _more(table: Table, n: int, what: str) -> Table:
+    if n > 0:
+        table.add_row(f"   +{n:,} more {what}", style="bright_black")
+    return table
+
+
 def _samples_table(summary: dict) -> Table:
     rated = summary["quality"] is not None
-    table = Table(box=None, padding=(0, 2), header_style="bright_black", pad_edge=False)
-    table.add_column("   Sample", no_wrap=True)
-    table.add_column("Bins", justify="right")
-    if rated:
-        for name in ("Near-complete", "Medium", "Low"):
-            table.add_column(name, justify="right")
-    table.add_column("Assembled", justify="right")
-    table.add_column("In bins", justify="right")
+    tiers = ("Near-complete", "Medium", "Low") if rated else ()
+    table = _table(("   Sample", "left"), *((x, "right") for x in ("Bins", *tiers)),
+                   ("Assembled", "right"), ("In bins", "right"))  # fmt: skip
     rows = summary["samples"]
     for row in rows[:MAX_ROWS]:
         cells = ["   " + (row["sample"] or "all contigs"), f"{row['bins']:,}"]
         if rated:
             cells += [f"{row[t]:,}" for t in ("near-complete", "medium", "low")]
         share = row["bp_binned"] / row["bp"] if row["bp"] else 0.0
-        # Never round up to all of it: 99.8% is ">99%".
-        part = ">99%" if 0.99 < share < 1 else f"{share:.0%}"
-        table.add_row(*cells, bases(row["bp"]), part)
-    if len(rows) > MAX_ROWS:
-        table.add_row(f"   +{len(rows) - MAX_ROWS} more samples", style="bright_black")
-    return table
+        table.add_row(*cells, bases(row["bp"]), _percent(share))
+    return _more(table, len(rows) - MAX_ROWS, "samples")
+
+
+def _meter(share: float, width: int = 10, style: str = GREEN) -> Text:
+    full = round(min(1.0, max(0.0, share)) * width)
+    return Text("━" * full, style).append("─" * (width - full), "bright_black")
+
+
+def print_map(summary: dict, stream: TextIO | None = None, width: int | None = None) -> None:
+    """Print a finished mapping's summary (`cloverbin.mapping.map_reads`)."""
+    out = _console(stream, width).print
+    rows = summary["samples"]
+    out()
+    out(_headline(f"{count(len(rows), 'sample')} mapped to {count(summary['contigs'], 'contig')}",
+                  summary["seconds"]))  # fmt: skip
+    out()
+    several = any(r["closest"] for r in rows)
+    owned = any(r["own_share"] is not None for r in rows)
+    unit = "Read pairs" if all(r["paired"] for r in rows) else "Reads"
+    table = _table(("   Sample", "left"), (unit, "right"), ("Mapped", "left"),
+                   ("Depth of its contigs" if owned else "Mean depth", "right"),
+                   *([("Shares most with", "left")] if several else []))  # fmt: skip
+    for r in rows[:MAX_ROWS]:
+        style = GREEN if r["mapped"] >= 0.5 else WARN
+        cells = ["   " + r["sample"], f"{r['reads']:,}",
+                 _meter(r["mapped"], style=style).append(f" {_percent(r['mapped'])}", "default"),
+                 "none" if r["depth"] is None else f"{r['depth']:.1f}×"]  # fmt: skip
+        if several and r["closest"]:
+            cells.append(f"{r['closest']}: {_percent(r['closest_share'])} of the mapped reads")
+        table.add_row(*cells)
+    out(_more(table, len(rows) - MAX_ROWS, "samples"))
+    _ending(out, summary)
+
+
+def _bins_table(rows: Sequence[Mapping]) -> Table:
+    """The bins one by one, best first."""
+    table = _table(("   Bin", "left"), ("Complete", "left"), ("Contaminated", "right"),
+                   ("Size", "right"), ("Contigs", "right"), ("N50", "right"),
+                   ("From", "left"))  # fmt: skip
+    for r in rows[:MAX_BINS]:
+        tier = r["quality"]
+        rated = bool(tier)
+        complete = Text("?")
+        if rated:
+            complete = _meter(float(r["completeness"]) / 100, style=TIER_STYLE[tier])
+            complete.append(f" {float(r['completeness']):.0f}%", "default")
+        origin = "co-assembly" if r["origin"] == "co-assembly" else "its sample"
+        table.add_row(
+            Text.assemble((" ✤ ", TIER_STYLE.get(tier, "default")), r["bin_id"]), complete,
+            f"{float(r['contamination']):.1f}%" if rated else "?", bases(int(r["size_bp"])),
+            f"{int(r['contigs']):,}", bases(int(r["n50"])),
+            origin + (", reassembled" if r["reassembled"] == "yes" else ""),
+        )  # fmt: skip
+    return _more(table, len(rows) - MAX_BINS, "bins, all in bin_info.tsv")

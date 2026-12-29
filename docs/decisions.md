@@ -4,6 +4,32 @@ Newest first. Record decisions that change direction, defaults or rules: the
 decision, why, the alternatives considered, and when to revisit. Numbering
 continues from dl_binner's D016, so every D-number is unique across both repos.
 
+## D068 — 2026-12-29: one command from reads to depth, with the same display
+
+**Decision.** `cloverbin map` indexes the contigs, maps every sample with strobealign, computes
+the depth and writes `cloverbin run`'s two tables. It uses the display, log, `--json` and exit
+codes of D067. `cloverbin depth sample` and `merge` stay, for clusters and other mapping options.
+strobealign now runs without `-U`: unmapped reads stay in the SAM, so the share that maps is
+known. `cloverbin show` prints a finished folder's summary again. Goes out in 1.0.1.
+
+**Why.** The owner asked for the mapping steps in the style of D067. strobealign is an external
+program, so only a command that runs it can show its progress; that also replaces an index, a
+shell loop and two merges. Without `-U` the depth files were byte-identical on the mock data
+(the depth ignores unmapped reads), and strobealign 0.20.0 no longer crashes on a pair with no
+record. A mapping of hours must resume, so finished samples are kept when the contigs, reads
+(path, size, time) and options are unchanged. A mapper that dies leaves a SAM that still parses,
+so its exit code is checked before anything is written.
+
+**Also.** Depth tables are checked against the contigs in the run's first step; before, a wrong
+separator or table surfaced only after gene calling. The marker reference defaults to
+`~/cloverbin-refs`, so that printed commands can be copied.
+
+**Alternatives.** Styling `cloverbin depth sample` alone (it reads a pipe while strobealign
+writes to the same terminal, and does not know how many reads there are); mapping inside
+`cloverbin run` (one failure would cost both, and the depth is reused between runs).
+
+**Revisit** when the read numbers estimated from a file's start prove far off on real data.
+
 ## D067 — 2026-12-29: runs show live progress, end with a summary, and name bins one way
 
 **Decision.** `cloverbin run` reports every step while it works (a live display on a terminal,

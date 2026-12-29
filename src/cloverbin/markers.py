@@ -83,14 +83,13 @@ PANELS: Mapping[str, Panel] = MappingProxyType({SEMIBIN2_107.name: SEMIBIN2_107}
 
 
 def reference_path(panel: Panel, refs_dir: str | Path | None = None) -> Path:
-    """Where the panel's HMM file is expected: `refs_dir`, else `$CLOVERBIN_REFS`."""
-    root = refs_dir if refs_dir is not None else os.environ.get("CLOVERBIN_REFS")
-    if not root:
-        raise FileNotFoundError(
-            f"marker panel {panel.name!r} needs a reference directory: pass --refs or set "
-            f"CLOVERBIN_REFS to the folder holding {panel.filename}"
-        )
-    return Path(root) / panel.filename
+    """Where the panel's HMM file is expected (`refs_folder`)."""
+    return refs_folder(refs_dir) / panel.filename
+
+
+def refs_folder(refs_dir: str | Path | None = None) -> Path:
+    """The folder of reference files: `refs_dir`, else `$CLOVERBIN_REFS`, else ~/cloverbin-refs."""
+    return Path(refs_dir or os.environ.get("CLOVERBIN_REFS") or Path.home() / "cloverbin-refs")
 
 
 def is_installed(panel: Panel, refs_dir: str | Path) -> bool:
@@ -105,7 +104,6 @@ def download_reference(panel: Panel, refs_dir: str | Path, url: str | None = Non
     `url` defaults to the panel's own; the download goes to a partial file first, so
     an interrupted or wrong download never carries the panel's name.
     """
-    import shutil
     import urllib.request
 
     url = url or panel.url
@@ -115,8 +113,12 @@ def download_reference(panel: Panel, refs_dir: str | Path, url: str | None = Non
     dest.parent.mkdir(parents=True, exist_ok=True)
     partial = dest.with_name(dest.name + ".download")
     try:
+        st = progress.current()
         with urllib.request.urlopen(url, timeout=120) as response, open(partial, "wb") as out:
-            shutil.copyfileobj(response, out)
+            st.total(int(response.headers.get("Content-Length") or 0))
+            while block := response.read(1 << 16):
+                out.write(block)
+                st.advance(len(block))
         return install_reference(panel, partial, refs_dir)
     finally:
         partial.unlink(missing_ok=True)

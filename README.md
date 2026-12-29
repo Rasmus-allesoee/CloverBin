@@ -139,16 +139,18 @@ pixi install
 pixi run cloverbin --help
 ```
 
-Then download the marker gene profiles once (16 MB, checked against their SHA-256):
+Then download the marker gene profiles once (16 MB, checked against their SHA-256; they go to
+`~/cloverbin-refs` unless `--refs` or `$CLOVERBIN_REFS` names another folder):
 
 ```bash
-cloverbin refs --refs ~/cloverbin-refs
+cloverbin refs
 ```
 
 ## Quick start
 
 You need one assembly per sample (for example from MEGAHIT or metaSPAdes) and each sample's
-reads. The example has three samples, `S1`, `S2` and `S3`, with paired reads of 150 bp.
+reads. The example has three samples, `S1`, `S2` and `S3`, with paired reads. Each command
+prints the next one.
 
 **1. Join the assemblies** into one FASTA whose contig ids start with the sample name and the
 separator `C` (`S1C...`). Sample names must not contain the separator.
@@ -157,40 +159,42 @@ separator `C` (`S1C...`). Sample names must not contain the separator.
 cloverbin contigs --out contigs.fna S1=S1.contigs.fa S2=S2.contigs.fa S3=S3.contigs.fa
 ```
 
-**2. Map every sample's reads to all contigs and compute depth.** Index once, then map each
-sample. `-N -1 --st 1.0 -M 200` keeps every equally good placement of a read, which
-`cloverbin depth sample` shares out between contigs; `--halves` also writes each contig half's
-depth for the encoder. Set `-r` to your read length.
+**2. Map every sample's reads** to all contigs with strobealign and compute their depth.
+(`cloverbin map` is new since 1.0.0; there, use the [steps by hand](#mapping-by-hand).)
 
 ```bash
-strobealign -t 16 -i -r 150 contigs.fna
-mkdir -p depth
-for s in S1 S2 S3; do
-  strobealign -t 16 --use-index -r 150 -U -N -1 --st 1.0 -M 200 contigs.fna \
-      reads/${s}_R1.fq.gz reads/${s}_R2.fq.gz \
-    | cloverbin depth sample --name $s --separator C --halves --out-prefix depth/$s --threads 4
-done
+cloverbin map --contigs contigs.fna --separator C --threads 16 --out mapped \
+  S1=reads/S1_R1.fq.gz,reads/S1_R2.fq.gz \
+  S2=reads/S2_R1.fq.gz,reads/S2_R2.fq.gz \
+  S3=reads/S3_R1.fq.gz,reads/S3_R2.fq.gz
 ```
 
-**3. Merge the samples' depth files** into a depth table and a split-depth table.
+For many samples, `--reads reads.tsv` takes a table instead: one line per sample, tab-separated,
+`sample`, `reads_1`, `reads_2`. If the command is interrupted, repeat it: finished samples are
+kept. It ends with how much of each sample maps, and warns if little does or if the files of two
+samples look swapped.
+
+**3. Bin.**
 
 ```bash
-cloverbin depth merge --out depth.tsv.gz depth/*.depth.tsv.gz
-cloverbin depth merge --halves --out halves.tsv.gz depth/*.halves.tsv.gz
+cloverbin run --contigs contigs.fna --depth mapped/depth.tsv.gz \
+  --split-depth mapped/halves.tsv.gz --separator C --threads 16 --out out
 ```
 
-**4. Bin.**
+Both commands show every step live, and a rough time left:
 
-```bash
-cloverbin run --contigs contigs.fna --depth depth.tsv.gz --split-depth halves.tsv.gz \
-  --separator C --refs ~/cloverbin-refs --threads 16 --out out
-```
+![The live display of cloverbin map and cloverbin run on a small simulated dataset](https://raw.githubusercontent.com/Rasmus-allesoee/CloverBin/main/docs/figures/terminal.png)
 
-A live display shows every step, how far it is, and a rough time left once the networks are
-half trained. It ends with a summary: the bins and their estimated quality, in total and per
-sample, and where the files are.
+- **Mapping:** a row for each sample's reads and a group of blocks for each sample's contigs. A
+  block rises as the reads land on that part of the contigs, so you can see which samples share
+  genomes.
+- **Binning:** the networks filling up as they train, the ways the contigs were grouped, and the
+  bins found so far, by estimated quality.
 
-**5. Check the bins**, for example with CheckM2:
+It ends with a summary: the bins and their estimated quality, in total and per sample, and
+where the files are. `cloverbin show out` prints it again later, with every bin.
+
+**4. Check the bins**, for example with CheckM2:
 
 ```bash
 checkm2 predict --input out/bins --extension fa --output-directory out/checkm2 --threads 16
@@ -198,6 +202,25 @@ checkm2 predict --input out/bins --extension fa --output-directory out/checkm2 -
 
 A single sample works too: join one assembly in step 1. With one sample the co-assembly step
 has nothing to join and depth cannot be compared across samples, so expect fewer genomes.
+
+### Mapping by hand
+
+`cloverbin map` runs the steps below. Run them yourself to spread the samples over the jobs of a
+cluster, or to change strobealign's options. `-N -1 --st 1.0 -M 200` keeps every equally good
+placement of a read, which `cloverbin depth sample` shares out between contigs; `--halves` also
+writes each contig half's depth for the encoder. Set `-r` to your read length.
+
+```bash
+strobealign -t 16 -i -r 150 contigs.fna
+mkdir -p depth
+for s in S1 S2 S3; do
+  strobealign -t 16 --use-index -r 150 -N -1 --st 1.0 -M 200 contigs.fna \
+      reads/${s}_R1.fq.gz reads/${s}_R2.fq.gz \
+    | cloverbin depth sample --name $s --separator C --halves --out-prefix depth/$s --threads 4
+done
+cloverbin depth merge --out depth.tsv.gz depth/*.depth.tsv.gz
+cloverbin depth merge --halves --out halves.tsv.gz depth/*.halves.tsv.gz
+```
 
 ## Options
 
@@ -216,11 +239,11 @@ cloverbin run ... --config taxonomy --taxonomy taxa.tsv
 **Reassembly** (`--reassemble`). After binning, SPAdes rebuilds each bin from its own sample's
 reads, and the rebuilt bin replaces the original when our marker genes score it at least as
 well. It added 33 near-complete
-genomes on the development cohort and nearly doubles the runtime. It needs a reads table: one
-line per sample, tab-separated, `sample`, `reads_1`, `reads_2`.
+genomes on the development cohort and nearly doubles the runtime. It needs the reads table that
+`cloverbin map` writes.
 
 ```bash
-cloverbin run ... --reassemble --reads reads.tsv
+cloverbin run ... --reassemble --reads mapped/reads.tsv
 ```
 
 **Your own configuration.** `--config FILE` takes a YAML file; start from
@@ -259,8 +282,13 @@ Bins under 200 kb are not written. `--no-fasta` writes `bins.tsv` without the FA
 - `cloverbin run ... --json` prints one short JSON object on stdout: `status`, the number of
   bins, their quality, per-sample counts, notes, the output files and the next command. A
   failed run prints `status: "failed"` with the `step`, the `error` and the `log`.
-- Exit codes: 0 finished, 1 failed, 2 wrong options, 130 interrupted. `run.json` is written last,
-  with `"status": "complete"`.
+  `cloverbin map ... --json` does the same for the mapping.
+- `cloverbin show FOLDER --json` gives the same object for a folder of either command later. For
+  one that failed or is not finished it says so, with the end of the log, and exits with 1.
+- Exit codes: 0 finished, 1 failed, 2 wrong options, 130 interrupted. `run.json` (or `map.json`)
+  is written last, with `"status": "complete"`.
+- Files that do not go together (another assembly's depth table, a wrong separator, a sample
+  without reads) stop a run in its first step, not after an hour.
 - Without a terminal, progress is plain dated lines on stderr, a few per step
   (`--progress live|plain|off` chooses). The same lines are in `cloverbin.log`.
 - For the result read `summary` in `run.json` or `bin_info.tsv`; bin names are the same in every

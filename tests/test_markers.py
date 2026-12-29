@@ -167,8 +167,8 @@ def test_reference_path_comes_from_refs_dir(tmp_path, monkeypatch):
     monkeypatch.setenv("CLOVERBIN_REFS", str(tmp_path / "env"))
     assert markers.reference_path(panel) == tmp_path / "env" / "semibin2-marker.hmm"
     monkeypatch.delenv("CLOVERBIN_REFS")
-    with pytest.raises(FileNotFoundError, match="CLOVERBIN_REFS"):
-        markers.reference_path(panel)
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    assert markers.refs_folder() == tmp_path / "home" / "cloverbin-refs"
 
 
 def test_install_reference_checks_the_checksum(kit, tmp_path):
@@ -214,8 +214,9 @@ def test_cli_refs_installs_the_panel_once(kit, tmp_path, monkeypatch, capsys):
     )  # fmt: skip
     monkeypatch.setattr(markers, "PANELS", {"semibin2-107": panel})
     monkeypatch.delenv("CLOVERBIN_REFS", raising=False)
-    with pytest.raises(SystemExit):
-        main(["refs"])
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    assert main(["refs"]) == 0
+    assert markers.is_installed(panel, tmp_path / "home" / "cloverbin-refs")
     assert main(["refs", "--refs", str(tmp_path / "a")]) == 0
     assert "installed" in capsys.readouterr().out
     assert main(["refs", "--refs", str(tmp_path / "a")]) == 0

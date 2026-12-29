@@ -21,7 +21,8 @@ from pathlib import Path
 import numpy as np
 
 
-def _open_text(path: str | Path):
+def open_text(path: str | Path):
+    """A text file opened to read, gzipped or not (by its suffix)."""
     path = Path(path)
     if path.suffix == ".gz":
         return gzip.open(path, "rt")
@@ -37,7 +38,7 @@ def read_fasta(path: str | Path) -> Iterator[tuple[str, str]]:
     seen: set[str] = set()
     name: str | None = None
     chunks: list[str] = []
-    with _open_text(path) as handle:
+    with open_text(path) as handle:
         for line in handle:
             line = line.strip()
             if not line:
@@ -119,7 +120,7 @@ def read_depth(path: str | Path) -> DepthTable:
     """
     contigs: list[str] = []
     rows: list[list[float]] = []
-    with _open_text(path) as handle:
+    with open_text(path) as handle:
         header = handle.readline().rstrip("\n").split("\t")
         if len(header) < 2:
             raise ValueError(f"{path}: depth table needs a contig column and at least one sample")
@@ -216,7 +217,7 @@ def read_bins(path: str | Path) -> dict[str, str]:
     Raises ValueError if a contig appears in two bins.
     """
     binning: dict[str, str] = {}
-    with _open_text(path) as handle:
+    with open_text(path) as handle:
         for line in handle:
             if not line.strip() or line.startswith("@") or line.startswith("#"):
                 continue

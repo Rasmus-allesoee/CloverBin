@@ -139,7 +139,7 @@ def leiden_workers(
 _STATE: dict = {}
 
 
-def _init(n, u, v, d, node_sizes, fixed, seed, done=None) -> None:
+def _init(n, u, v, d, node_sizes, fixed, seed, large, found) -> None:
     _STATE.clear()
     _STATE.update(
         n=n,
@@ -150,7 +150,8 @@ def _init(n, u, v, d, node_sizes, fixed, seed, done=None) -> None:
         node_sizes=[int(s) for s in node_sizes],
         fixed=None if fixed is None else [bool(f) for f in fixed],
         seed=seed,
-        done=done,  # shared count of finished runs, for progress
+        large=large,
+        found=found,  # shared: each finished run's number of large clusters, for progress
         graph=None,  # (percentile, igraph graph, kept edge distances): one at a time
     )
 
@@ -172,9 +173,10 @@ def _graph(percentile: float):
     return _STATE["graph"][1:]
 
 
-def _run(run: LeidenRun) -> np.ndarray:
+def _run(job: tuple[int, LeidenRun]) -> np.ndarray:
     import leidenalg
 
+    number, run = job
     graph, dist = _graph(run.percentile)
     weights = np.exp(-dist / (run.bandwidth * _STATE["scale"])).tolist()
     partition = leidenalg.RBERVertexPartition(
@@ -194,9 +196,8 @@ def _run(run: LeidenRun) -> np.ndarray:
         optimiser.optimise_partition(
             partition, n_iterations=-1, is_membership_fixed=_STATE["fixed"]
         )
-    if _STATE["done"] is not None:
-        with _STATE["done"].get_lock():
-            _STATE["done"].value += 1
+    sizes = np.bincount(partition.membership, weights=_STATE["node_sizes"])
+    _STATE["found"][number] = int((sizes >= _STATE["large"]).sum())
     return np.asarray(partition.membership, dtype=np.int32)
 
 
@@ -211,40 +212,40 @@ def leiden_grid(
     seed: int = 0,
     fixed: np.ndarray | None = None,
     threads: int = 1,
-    watch: Callable[[Callable[[], int]], None] | None = None,
+    watch: Callable[[Callable[[], list[int]]], None] | None = None,
+    large: float = 0,
 ) -> np.ndarray:
     """Run Leiden at every grid point; returns an (n_runs, n) int32 label matrix.
 
-    `watch` is given a function that tells how many runs are finished, for progress.
+    For progress, `watch` is given a function that returns each run's number of clusters of at
+    least `large` in total node size (-1: not finished).
     """
     if len(node_sizes) != n or (fixed is not None and len(fixed) != n):
         raise ValueError("node_sizes and fixed must have one entry per node")
-    args = (n, u, v, d, node_sizes, fixed, seed)
+    args = (n, u, v, d, node_sizes, fixed, seed, large)
     workers = leiden_workers(len(u), len(runs), threads)
     if workers <= 1:
-        done = [0]
+        found = [-1] * len(runs)
         if watch is not None:
-            watch(lambda: done[0])
-        _init(*args)
-        labels = []
-        for r in runs:
-            labels.append(_run(r))
-            done[0] += 1
+            watch(lambda: list(found))
+        _init(*args, found)
+        labels = [_run(job) for job in enumerate(runs)]
         _STATE.clear()
     else:
         # Grid points that share a percentile share a graph, so give each worker a
         # contiguous block of the (percentile-sorted) grid.
         context = multiprocessing.get_context("spawn")
-        done = context.Value("i", 0)
+        found = context.RawArray("l", [-1] * len(runs))  # each run writes its own entry
         if watch is not None:
-            watch(lambda: done.value)
+            watch(lambda: list(found))
         with ProcessPoolExecutor(
             max_workers=workers,
             mp_context=context,
             initializer=_init,
-            initargs=(*args, done),
+            initargs=(*args, found),
         ) as pool:
-            labels = list(pool.map(_run, runs, chunksize=max(1, len(runs) // (4 * workers))))
+            chunk = max(1, len(runs) // (4 * workers))
+            labels = list(pool.map(_run, enumerate(runs), chunksize=chunk))
     if not labels:
         return np.zeros((0, n), dtype=np.int32)
     return np.vstack(labels)

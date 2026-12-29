@@ -13,6 +13,8 @@ Pipeline side (module functions, safe from worker threads):
   A stage opened inside another is a phase of it: it fills its share of the outer bar, and
   its own result is only logged.
 - `plan({key: weight})` declares the steps up front, so that the display can show what is to come.
+- `tally(count)` gives the bins found so far per quality tier, `warn(text)` something the user
+  should know now rather than at the end; both stay on the display and go to the log.
 
 Display side (`Reporter`, started by the CLI):
 - `live`: an animated checklist on a terminal, drawn on stderr with rich;
@@ -58,6 +60,13 @@ STEPS: dict[str, tuple[str, float, str]] = {
     "taxonomy": ("Refine by taxonomy", 1, "Splitting mixed bins and recruiting by species"),
     "reassemble": ("Reassemble bins", 85, "Rebuilding each bin from its own reads with SPAdes"),
     "write": ("Write results", 1, "Writing the bins and the run's record"),
+    # cloverbin map, contigs and refs (cloverbin.mapping sets its weights from the input's size)
+    "check": ("Check input", 1, "Reading the contigs and the first reads of every sample"),
+    "index": ("Index contigs", 4, "Building strobealign's index of all contigs"),
+    "map": ("Map reads", 90, "Finding where every read fits on the contigs"),
+    "merge": ("Merge depth", 1, "Joining the samples' depth into one table"),
+    "join": ("Join assemblies", 1, "Writing every sample's contigs to one file"),
+    "download": ("Download markers", 1, "Fetching the marker gene profiles"),
 }  # fmt: skip
 WEIGHTS = {key: weight for key, (_, weight, _) in STEPS.items()}
 ETA_FROM = 0.3  # share of the run done before a time left is shown (the networks half trained)
@@ -120,7 +129,7 @@ class NullStage:
 
     def note(self, text: str) -> None: ...
 
-    def detail(self, read: Callable[[], dict]) -> None: ...
+    def detail(self, read: Callable[[], dict] | None) -> None: ...
 
     def done(self, text: str) -> None: ...
 
@@ -183,7 +192,9 @@ class Stage(NullStage):
     def note(self, text: str) -> None:
         self.text = text
 
-    def detail(self, read: Callable[[], dict]) -> None:
+    def detail(self, read: Callable[[], dict] | None) -> None:
+        """What the display draws under the step: `read()` gives a picture's `kind` and data
+        (`cloverbin.screen.PICTURES`)."""
         self._detail = read
 
     def done(self, text: str) -> None:
@@ -220,16 +231,21 @@ class Reporter:
     """The run's steps, their log file and their display (see the module docstring)."""
 
     def __init__(self, mode: str = "off", log: str | Path | None = None,
-                 stream: TextIO | None = None, title: str = ""):  # fmt: skip
+                 stream: TextIO | None = None, eta_from: float = ETA_FROM,
+                 brief: bool = False):  # fmt: skip
         if mode not in ("live", "plain", "off"):
             raise ValueError(f"unknown progress mode {mode!r}")
-        self.mode, self.title = mode, title
+        self.mode, self.eta_from = mode, eta_from
+        self.brief = brief  # a short command: only the running step, gone when it is done
         self.stream = stream or sys.stderr
         self.log_path = Path(log) if log else None
         self.stages: list[Stage] = []
         self.started = time.perf_counter()
         self.facts = ""  # the input in a few words, once it is read
+        self.warnings: list[str] = []
+        self.tallies: list[tuple[float, dict[str, int]]] = []  # when, bins per tier
         self._stack: list[Stage] = []
+        self._told: dict[str, int] = {}  # the last tally in the log
         self._log: TextIO | None = None
         self._screen = None
         self._terminal: TextIO | None = None  # the real stderr, while the display has it
@@ -328,6 +344,15 @@ class Reporter:
             st.parent.phase = None
         what = "FAILED" if st.state == "failed" else (st.result or "done")
         self.line(f"{self.where(st)}: {what} ({clock(st.seconds)})")
+        if st.parent is None:
+            self._tell()
+
+    def _tell(self) -> None:
+        """The bins so far in the log, when a step has changed them."""
+        if self.tallies and self.tallies[-1][1] != self._told:
+            self._told = self.tallies[-1][1]
+            tiers = ", ".join(f"{n:,} {tier}" for tier, n in self._told.items())
+            self.line(f"bins so far: {sum(self._told.values()):,} ({tiers})")
 
     def where(self, st: Stage) -> str:
         """`[4/9] Learn embeddings`, or `[9/9] Bin linked contigs > Find genes` for a phase."""
@@ -356,9 +381,25 @@ class Reporter:
     def seconds_left(self) -> float | None:
         """A rough extrapolation, or None while it would mislead."""
         share = self.share()
-        if share < ETA_FROM or share >= 1:
+        if share < self.eta_from or share >= 1:
             return None
         return (time.perf_counter() - self.started) * (1 - share) / share
+
+    # --- what the run found and should tell -------------------------------------------------
+
+    def tally(self, count: Callable[[], Mapping[str, int]]) -> None:
+        if len(self._stack) > 1:  # a phase's bins are its own, not yet the run's
+            return
+        now = dict(count())
+        if not self.tallies or self.tallies[-1][1] != now:
+            self.tallies.append((time.perf_counter(), now))
+        if not self._stack:
+            self._tell()
+
+    def warn(self, text: str) -> None:
+        if text not in self.warnings:
+            self.warnings.append(text)
+            self.line(f"WARNING: {text}")
 
     # --- plain lines ----------------------------------------------------------------------
 
@@ -380,6 +421,8 @@ class Reporter:
 
     def _beat(self) -> None:
         while not self._stop.wait(1.0):
+            if self._screen is not None:
+                self._screen.name_window()
             stack = list(self._stack)
             if not stack:
                 continue
@@ -433,3 +476,29 @@ def facts(text: str) -> None:
     """The input in a few words, for the display's header."""
     if _active is not None:
         _active.facts = text
+
+
+def plan_weights(weights: Mapping[str, float]) -> None:
+    """Change planned steps' weights once more is known (ignored without a reporter)."""
+    if _active is not None:
+        for st in _active.stages:
+            st.weight = weights.get(st.key, st.weight)
+
+
+def tally(count: Callable[[], Mapping[str, int]]) -> None:
+    """The bins found so far: `count()` gives them per quality tier (called only with a reporter;
+    ignored inside a phase, whose bins are not yet the run's)."""
+    if _active is not None:
+        _active.tally(count)
+
+
+def warn(text: str) -> None:
+    """Something the user should know while the run works (ignored without a reporter)."""
+    if _active is not None:
+        _active.warn(text)
+
+
+def log(text: str) -> None:
+    """Text for the log file alone, such as a tool's own messages (ignored without a reporter)."""
+    if _active is not None:
+        _active.log_only(text)

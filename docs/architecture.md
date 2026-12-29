@@ -114,6 +114,11 @@ Two methods exist (`cloverbin.pipeline`, chosen by the config's `method`):
   sample's file from the same SAM as its depth (each mate's bases go to the half
   holding its alignment midpoint); `cloverbin depth merge --halves` joins them.
   Cards name it `halves`.
+- **`cloverbin map` (D068, `cloverbin.mapping`)** makes both tables from the reads:
+  it runs strobealign on each sample, streams the SAM into `cloverbin.depth.run_sample`
+  and merges the columns. `samples/<sample>.json` is written last for each sample and
+  records its contigs, reads and options (`mapping`), by which a repeated command
+  knows what is finished; `map.json` is written last of all.
 - **Bins:** TSV `contig_id<TAB>bin_id` with a header. Unbinned contigs are
   absent. `cloverbin.io.read_bins` also reads the CAMI binning format.
 - **Bins are per sample (D066).** With a sample separator, `bins.tsv` names every bin by its
@@ -200,8 +205,8 @@ Two methods exist (`cloverbin.pipeline`, chosen by the config's `method`):
   `reassemble.json`. A generic post-binning step: comparisons with other binners
   report the bins before it.
 - **Declared references:** files the binner may read that are not inputs, such
-  as marker HMMs. They live in a refs folder: `cloverbin run --refs`, or
-  `$CLOVERBIN_REFS`, or for the harness `<data root>/refs`. Each is checked
+  as marker HMMs. They live in a refs folder: `cloverbin run --refs`, else
+  `$CLOVERBIN_REFS`, else `~/cloverbin-refs`; for the harness `<data root>/refs`. Each is checked
   against the SHA-256 in its `cloverbin.markers.Panel`, and none is committed.
   `binbench refs` installs SemiBin2's `marker.hmm` from the `semibin2`
   environment.
@@ -246,7 +251,7 @@ Two methods exist (`cloverbin.pipeline`, chosen by the config's `method`):
     `run.json`'s `stats.pooled` holds the linking counts and the pass's own
     statistics.
 
-**Progress and results (D067):**
+**Progress and results (D067, D068):**
 - The pipeline never prints. It reports to `cloverbin.progress`, which does nothing unless the
   CLI has started a `Reporter`; reporting never changes a result (a test checks it).
 - `cloverbin.progress` holds the steps, their weights and the plain lines; `cloverbin.screen`
@@ -254,7 +259,11 @@ Two methods exist (`cloverbin.pipeline`, chosen by the config's `method`):
   `cloverbin.log`, the result to stdout. While the live display runs, file descriptor 2 is the
   log file, so that no library can write through the picture.
 - Worker processes report through shared memory: the encoder's share done and loss per
-  training, and the number of finished Leiden runs.
+  training, and each finished Leiden run's number of genome-size clusters.
+- A step can have a picture under its bar: `Stage.detail` takes a function that returns its
+  `kind` and data, drawn by the function of that name in `cloverbin.screen.PICTURES`.
+- `progress.tally` gives the bins found so far per quality tier, `progress.warn` something the
+  user should know at once. A phase's tally is ignored: its bins are not yet the run's.
 - A new stage: add it to `progress.STEPS` with its typical share of the time and to
   `Config.steps`, then open it with `progress.stage` or `progress.begin`.
 

@@ -64,7 +64,7 @@ from __future__ import annotations
 import gzip
 import hashlib
 import json
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import BinaryIO
@@ -73,6 +73,8 @@ import numba
 import numpy as np
 from numba import njit, prange, types
 from numba.typed import Dict
+
+from cloverbin import progress
 
 _FNV_OFFSET = np.uint64(0xCBF29CE484222325)
 _FNV_PRIME = np.uint64(0x100000001B3)
@@ -431,7 +433,7 @@ def _template_cut(buf, end):
     return cut
 
 
-@njit(cache=True)
+@njit(cache=True, nogil=True)
 def _parse_chunk(buf, end, name_hash, name_index, asm, table, cls_b, cls_start, pl, state,
                  hist, rec, scratch, cut, half_b):  # fmt: skip
     """Parse the SAM lines buf[:end] (whole templates) into classes; returns an error code.
@@ -602,10 +604,13 @@ def _read_header(stream: BinaryIO) -> tuple[list[str], list[int], bytes]:
 
 
 def sam_classes(stream: BinaryIO, separator: str | None = "C",
-                chunk_bytes: int = 1 << 26, halves: bool = False) -> Classes:  # fmt: skip
+                chunk_bytes: int = 1 << 26, halves: bool = False,
+                seen: Callable[[int, int, np.ndarray], None] | None = None) -> Classes:  # fmt: skip
     """Equivalence classes of one sample's SAM (stage 1; see the module docstring).
 
-    With `halves`, also each contig's bases per half (`Classes.half_bases`, E072).
+    With `halves`, also each contig's bases per half (`Classes.half_bases`, E072). For progress,
+    `seen` is given the counts so far after each chunk: templates, unmapped templates, and the
+    bases per half (which it must not change).
     """
     names, lengths, first = _read_header(stream)
     if not names:
@@ -675,6 +680,8 @@ def sam_classes(stream: BinaryIO, separator: str | None = "C",
         if err:
             raise RuntimeError(f"SAM parser error {err}")
         carry = buf[cut:]
+        if seen is not None:
+            seen(int(state[_TEMPLATES]), int(state[_UNMAPPED_T]), half_b)
     nc, npl = int(state[_N_CLASSES]), int(state[_N_PL])
     keys = pl[:npl]
     stats = {
@@ -723,7 +730,7 @@ def _write_int(out, p, v):
     return p + n
 
 
-@njit(cache=True)
+@njit(cache=True, nogil=True)
 def _format_classes(bases, start, c1, c2, lo, hi, out):
     p = 0
     for k in range(lo, hi):
@@ -842,7 +849,7 @@ def read_classes(path: str | Path, names: Sequence[str], lengths: np.ndarray,
 # --- stage 2: depth columns (numba) --------------------------------------------------------
 
 
-@njit(cache=True)
+@njit(cache=True, nogil=True)
 def _prepare(bases, start, c1, c2, asm, n_asm, n_contigs):
     """plain, per-assembly split and fixed bases, and the EM groups laid out per assembly.
 
@@ -921,7 +928,7 @@ def _prepare(bases, start, c1, c2, asm, n_asm, n_contigs):
     return plain, split, fixed, total, g_start, g_b, gc1, gc2, grp_off
 
 
-@njit(cache=True, parallel=True)
+@njit(cache=True, parallel=True, nogil=True)
 def _em(split, fixed, lengths, first, g_start, g_b, gc1, gc2, grp_off, total, max_iter, tol):
     n = len(lengths)
     n_asm = len(first) - 1
@@ -1142,14 +1149,19 @@ def merge_tables(paths: Sequence[str | Path], out_path: str | Path) -> list[str]
 
 def run_sample(stream: BinaryIO, name: str, out_prefix: str | Path, separator: str | None,
                max_iterations: int = 1000, tolerance: float = 1e-6,
-               threads: int | None = None, halves: bool = False) -> dict:  # fmt: skip
+               threads: int | None = None, halves: bool = False, record: dict | None = None,
+               **parsing) -> dict:  # fmt: skip
     """`cloverbin depth sample`: SAM -> classes file, sample depth file and statistics.
 
     With `halves`, also PREFIX.halves.tsv.gz (each contig's two halves' plain depth, E072).
+    PREFIX.json is written last, so it exists only for a finished sample; `record` is added to
+    it. `parsing` goes to `sam_classes` (`chunk_bytes`, `seen`).
     """
     prefix = Path(out_prefix)
     prefix.parent.mkdir(parents=True, exist_ok=True)
-    classes = sam_classes(stream, separator, halves=halves)
+    Path(f"{prefix}.json").unlink(missing_ok=True)
+    classes = sam_classes(stream, separator, halves=halves, **parsing)
+    progress.current().note(f"{name}: sharing out the reads that fit several contigs")
     write_classes(f"{prefix}.classes.tsv.gz", classes)
     depth = depth_columns(classes, max_iterations, tolerance, threads)
     write_sample_depth(f"{prefix}.depth.tsv.gz", classes.names, name, depth)
@@ -1157,5 +1169,15 @@ def run_sample(stream: BinaryIO, name: str, out_prefix: str | Path, separator: s
         write_sample_halves(f"{prefix}.halves.tsv.gz", classes.names, name,
                             *half_depth(classes))  # fmt: skip
     stats = {"sample": name} | classes.stats | {"em": depth.stats}
-    Path(f"{prefix}.json").write_text(json.dumps(stats, indent=1) + "\n")
+    if separator is not None:  # which assemblies the reads fit: each read counts once in each
+        codes = classes.assembly
+        bases = np.bincount(codes, weights=depth.asm_em * classes.lengths)
+        bp = np.bincount(codes, weights=classes.lengths)
+        first = np.unique(codes, return_index=True)[1]
+        stats["per_assembly"] = {
+            classes.names[i].split(separator, 1)[0]: {
+                "bp": int(bp[a]), "depth": round(float(bases[a] / max(bp[a], 1)), 3),
+                "share": round(float(bases[a] / max(classes.stats["bases"], 1.0)), 4),
+            } for a, i in enumerate(first)}  # fmt: skip
+    Path(f"{prefix}.json").write_text(json.dumps(stats | (record or {}), indent=1) + "\n")
     return stats

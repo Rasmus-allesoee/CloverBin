@@ -12,6 +12,18 @@
 - **Result.** It ends with a readable summary in place of the statistics' JSON, which stay in
   `run.json`. `--json` prints a short JSON object for scripts and AI agents. Errors are one or two
   plain lines, with the traceback in the log, and missing input files are reported at once.
+- **`cloverbin map`** (new): from the reads to the two depth tables in one command. It runs
+  strobealign on every sample with the same live display, log, `--json` and exit codes as
+  `cloverbin run`, and resumes after an interruption. It reports how much of each sample maps,
+  and warns if little does or if two samples' files look swapped. The depth is the same as from
+  the steps by hand.
+- **`cloverbin show`** (new): a finished run's summary again, with every bin, or the end of an
+  unfinished run's log.
+- `cloverbin run` counts the bins found so far, shows the groupings as they are made, and puts
+  its progress in the window's title. Input files that do not go together are reported in the
+  first step.
+- The marker reference has a default folder, `~/cloverbin-refs`. `cloverbin contigs` and
+  `cloverbin map` print the next command.
 - `bin_info.tsv`: every bin's estimated quality, size and origin.
 - Bin names are the same in every output file; `selection.tsv`, `pooled-selection.tsv`
   (`final_bins`) and `recruits.tsv` (`final_bin`) say what became of a bin or contig.

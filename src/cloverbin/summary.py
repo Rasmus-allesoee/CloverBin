@@ -9,6 +9,7 @@ recruitment and reassembly did. Nothing here changes a bin.
   reassembly was chosen by.
 - `tier`: near-complete (more than 90% complete, less than 5% contaminated), medium (more than
   50%, less than 10%) or low, the limits the benchmarks use.
+- `count_tiers`: the number of bins per tier, for the display while the run works.
 - `summarise`: the run in one small dictionary: what the terminal shows, what `--json` prints
   and what `run.json` holds under `summary`.
 """
@@ -21,6 +22,7 @@ from collections.abc import Collection, Mapping, Sequence
 from pathlib import Path
 
 import numpy as np
+from scipy import sparse
 
 from cloverbin.io import bin_file_name
 from cloverbin.select import n50, quality
@@ -38,6 +40,25 @@ def tier(completeness: float, contamination: float) -> str:
     if completeness > 50 and contamination < 10:
         return "medium"
     return "low"
+
+
+def count_tiers(binning: Mapping[str, str], ids: Sequence[str], counts) -> dict[str, int]:
+    """Bins per tier; `counts` as for `bin_rows`. A bin with no contig in `ids` is low."""
+    number: dict[str, int] = {}
+    rows = np.array([number.setdefault(binning[c], len(number)) if c in binning else -1
+                     for c in ids], dtype=np.int64)  # fmt: skip
+    cols = np.flatnonzero(rows >= 0)
+    member = sparse.csr_matrix((np.ones(len(cols), dtype=np.int64), (rows[cols], cols)),
+                               shape=(len(number), len(ids)))  # fmt: skip
+    copies = sparse.csr_matrix(member @ counts)
+    copies.eliminate_zeros()
+    present = np.diff(copies.indptr)
+    extra = np.asarray(copies.sum(axis=1)).ravel() - present
+    families = counts.shape[1]
+    found = Counter(tier(100 * p / families, 100 * e / families)
+                    for p, e in zip(present.tolist(), extra.tolist(), strict=True))  # fmt: skip
+    found["low"] += len(set(binning.values())) - len(number)
+    return {t: found[t] for t in TIERS}
 
 
 def bin_rows(
@@ -112,6 +133,7 @@ def summarise(
     min_contig_length: int,
     min_bin_bp: int,
     threads: int = 1,
+    warnings: Sequence[str] = (),
 ) -> dict:
     """The run in a few numbers (see the module docstring). `sample_bp`: all assembled bp."""
     rated = any(r["quality"] for r in rows) or (not rows and "markers" in stats)
@@ -134,13 +156,14 @@ def summarise(
                        f"--threads {threads}",
         }  # fmt: skip
     return {
+        "kind": "run",
         "bins": len(rows),
         "quality": {t: sum(r["quality"] == t for r in rows) for t in TIERS} if rated else None,
         "samples": samples,
         "contigs": stats["contigs_total"],
         "contigs_binned": stats["contigs_binned"],
         "seconds": round(seconds, 1),
-        "notes": _notes(rows, samples, stats, min_contig_length, min_bin_bp),
+        "notes": [*warnings, *_notes(rows, samples, stats, min_contig_length, min_bin_bp)],
         "outputs": dict(outputs),
         "next": follow,
     }
