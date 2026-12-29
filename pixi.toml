@@ -7,7 +7,7 @@
 name = "binner"
 description = "A metagenomic genome binner for human-associated microbiomes, with its benchmark harness"
 channels = ["conda-forge", "bioconda"]
-platforms = ["osx-64", "linux-64"]
+platforms = ["osx-64", "osx-arm64", "linux-64"]
 
 [dependencies]
 python = "3.12.*"
@@ -30,6 +30,10 @@ minimap2 = "2.*"
 # strobealign and rebuilds bins with SPAdes. About 25 MB.
 spades = "4.*"
 strobealign = "0.20.*"
+
+# Apple Silicon has no MKL build of PyTorch: the generic CPU build (v1.0, for users' Macs).
+[target.osx-arm64.dependencies]
+pytorch = "2.13.*"
 
 [pypi-dependencies]
 binner = { path = ".", editable = true }
@@ -56,9 +60,15 @@ semibin = "2.6.1.*"
 python = "3.12.*"  # unpinned, it resolved to Python 3.13-3.15
 pytorch = { version = "2.13.*", build = "cpu_mkl*" }  # the generic build is slower
 
+[feature.semibin2.target.osx-arm64.dependencies]
+pytorch = "2.13.*"  # no MKL build on Apple Silicon
+
 [feature.vamb.dependencies]
 vamb = "5.0.4.*"
 pytorch = { version = "2.13.*", build = "cpu_mkl*" }
+
+[feature.vamb.target.osx-arm64.dependencies]
+pytorch = "2.13.*"  # no MKL build on Apple Silicon
 
 [feature.metabat2.dependencies]
 metabat2 = "2.18.*"
@@ -82,6 +92,12 @@ pytorch-gpu = "2.13.*"  # COMEBin 1.1.0 needs PyTorch 2.13
 [feature.metabuli.dependencies]
 metabuli = "1.2.0.*"
 aria2 = "1.37.*"
+
+# rapidgzip has no Apple Silicon build; it only unpacks the database on the VM.
+[feature.metabuli.target.linux-64.dependencies]
+rapidgzip = "0.16.*"
+
+[feature.metabuli.target.osx-64.dependencies]
 rapidgzip = "0.16.*"
 
 # Learned representations (E059): CPU PyTorch beside the default packages, for experiment
@@ -91,6 +107,9 @@ pytorch = { version = "2.13.*", build = "cpu_mkl*" }  # the build SemiBin2's env
 tokenizers = ">=0.21,<1"
 lightgbm = ">=4"  # E074: CheckM2 1.1.0's models scored from per-contig counts (cm2.py)
 h5py = ">=3"  # E074: CheckM2's Keras weights, read into PyTorch
+
+[feature.ml.target.osx-arm64.dependencies]
+pytorch = "2.13.*"  # no MKL build on Apple Silicon
 
 # Real assemblies of the simulated reads (E066): MEGAHIT per sample and pooled, minimap2 to
 # label contigs against the gold-standard contigs. Its own environment, so the default one
