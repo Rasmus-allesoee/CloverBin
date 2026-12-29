@@ -8,7 +8,7 @@ authors:
 version: 1.0.0
 date-released: 2026-12-29
 license: MIT
-repository-code: "https://github.com/Rasmus-allesoee/binner"
+repository-code: "https://github.com/Rasmus-allesoee/CloverBin"
 keywords:
   - metagenomics
   - genome binning

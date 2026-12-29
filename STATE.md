@@ -3,8 +3,7 @@
 Overwrite this file at the end of every session. Aim for about 60 lines, but
 never drop useful, valid information to meet it (AGENTS.md).
 
-**CloverBin v1.0.0 is released on GitHub (D065); PyPI waits on one step by the owner, Bioconda
-on review. M3 is closed (D064): v1 leads every binner we ran, on every human dataset** (`experiments/E078-m3-milestone/`; every number below is in `results/runs.jsonl`).
+**CloverBin v1.0.0 is released on GitHub and PyPI (D065); Bioconda is under review. M3 is closed (D064): v1 leads every binner we ran, on every human dataset** (`experiments/E078-m3-milestone/`; every number below is in `results/runs.jsonl`).
 
 | Dataset | v1 default (D062) | Others on the same contigs |
 | --- | --- | --- |
@@ -35,26 +34,27 @@ from the run log (`docs/figures/make_figures.py --png`), CITATION.cff, CHANGELOG
 workflow (`.github/workflows/release.yml`, trusted publishing).
 
 **Release status (2026-12-29):**
-- *Tag and GitHub release:* `v1.0.0` on main (bbed29e), the release with the wheel and sdist:
-  https://github.com/Rasmus-allesoee/binner/releases/tag/v1.0.0. CI passed on the commit. Main
-  and `release-v1` are the same commit.
-- *PyPI: not yet published.* The release workflow (run 52542808104) built and checked the
-  package; its publish job failed as expected: PyPI has no trusted publisher yet. The owner
-  adds one at https://pypi.org/manage/account/publishing/ ("pending publisher": project
-  `cloverbin`, owner `Rasmus-allesoee`, repository `binner`, workflow `release.yml`,
-  environment `pypi`); then `gh run rerun 52542808104 --failed` publishes, and
-  `pip install cloverbin` should be checked.
-- *Bioconda:* pull request bioconda/bioconda-recipes#74122 (fork `Rasmus-allesoee/bioconda-recipes`,
-  branch `add-cloverbin`, `recipes/cloverbin/meta.yaml`); it builds from the tag's archive
-  (sha256 `20f60c17…e8f3`). Answer its lint or review comments; after the merge, say so in the
-  README (it now says the recipe is under review) and add PyPI and Bioconda badges.
-- *Checked before release:* 266 tests; the wheel installed in a clean environment ran the whole
-  quick start (contigs, strobealign, depth, refs download, run) on a two-sample simulation of
-  five CAMI II skin genomes in 3.5 minutes and 1 GB, writing 9 per-sample bins of the planted
+- *Repository:* the owner renamed it to **`Rasmus-allesoee/CloverBin`** (old links redirect;
+  `origin` points at the new name). The local folder is still `binner`.
+- *Tag and GitHub release:* `v1.0.0` on bbed29e, with the wheel and sdist:
+  https://github.com/Rasmus-allesoee/CloverBin/releases/tag/v1.0.0. CI passed.
+- *PyPI: published.* https://pypi.org/project/cloverbin/ (1.0.0, wheel and sdist), through the
+  trusted publisher the owner added (run 52542808104, attempt 2). `pip install cloverbin==1.0.0`
+  in a clean environment reran the smoke test with the same 9 bins. PyPI has no recent PyTorch
+  for Intel Macs, so `pip install` works on Linux and Apple Silicon only (the README says so).
+  The trusted publisher must name the repository `CloverBin` for the next release; it worked
+  after the rename, so it does (check on PyPI if a later publish fails).
+- *Bioconda:* bioconda/bioconda-recipes#74122 (fork `Rasmus-allesoee/bioconda-recipes`, branch
+  `add-cloverbin`). The rename changed the tag archive's top folder and so its checksum; the
+  recipe now uses the CloverBin URL and sha256 `b50e7d5c…8d8d`. Lint passed before that fix;
+  its builds rerun. A maintainer must review and merge it.
+- *Checked before release:* 266 tests; the wheel in a clean environment ran the whole quick
+  start (contigs, strobealign, depth, refs download, run) on a two-sample simulation of five
+  CAMI II skin genomes in 3.5 minutes and 1 GB, writing 9 per-sample bins of the planted
   genomes' sizes. The quick start on real reads, and on Apple Silicon, is still to do.
-- *Open:* the package lists the author as "Rasmus" (the GitHub name; a full name needs the
-  owner); the repository is still called `binner` (renaming it to `CloverBin` is the owner's
-  choice; GitHub redirects old links).
+- *Open:* the author is "Rasmus" on PyPI 1.0.0 (a version's metadata cannot change); the owner
+  wants the full name: put it in CITATION.cff and pyproject.toml once they give its exact
+  spelling (PyPI shows it from the next release).
 
 ## Configs
 
@@ -87,10 +87,9 @@ workflow (`.github/workflows/release.yml`, trusted publishing).
 
 ## Next step: finish publishing, then the new Mac
 
-1. Owner: add the PyPI trusted publisher (values above); then rerun the publish job and check
-   `pip install cloverbin` in a fresh environment.
+1. The owner's full name (exact spelling) into CITATION.cff and pyproject.toml.
 2. Bioconda #74122: fix what its CI or reviewers ask; after the merge, update the README
-   (install line, badges) in a v1.0.1 or with the next release.
+   (install line, PyPI and Bioconda badges); PyPI shows the new README from the next release.
 3. Before 2027-01-12: the credits cover storage only (about $6.5 of bucket and boot disks to
    then); decide which prepared datasets to copy to the owner's Mac (about $0.12/GB egress)
    and whether to delete the public read mirrors (342 GiB, fetchable again; owner's OK).
@@ -98,8 +97,7 @@ workflow (`.github/workflows/release.yml`, trusted publishing).
    real reads with pixi and pip on Apple Silicon; COMEBin and TaxVAMB on the six people (E078's
    addendum); then v1.1 (the encoder's purity on gold-standard contigs).
 
-> Continue in the binner repo (CloverBin). Read STATE.md and AGENTS.md. If the owner has added
-> the PyPI trusted publisher, rerun the release workflow's publish job and verify `pip install
-> cloverbin`; check the Bioconda pull request #74122 and answer its CI or reviewers. Then, on
-> the owner's new Apple Silicon Mac, run the README's quick start end to end on a real sample
-> pair and record the runtime. No VM spend.
+> Continue in the CloverBin repo. Read STATE.md and AGENTS.md. Check the Bioconda pull request
+> #74122 and answer its CI or reviewers; after it merges, update the README's install section
+> and badges. Then, on the owner's new Apple Silicon Mac, run the README's quick start end to
+> end on a real sample pair (pixi and pip) and record the runtime. No VM spend.

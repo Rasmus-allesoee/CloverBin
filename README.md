@@ -3,8 +3,8 @@
 **Metagenomic genome binning with contrastive learning, overlap-linked co-assembly and
 recruitment.**
 
-[![checks](https://github.com/Rasmus-allesoee/binner/actions/workflows/ci.yml/badge.svg)](https://github.com/Rasmus-allesoee/binner/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/Rasmus-allesoee/binner/blob/main/LICENSE)
+[![checks](https://github.com/Rasmus-allesoee/CloverBin/actions/workflows/ci.yml/badge.svg)](https://github.com/Rasmus-allesoee/CloverBin/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/Rasmus-allesoee/CloverBin/blob/main/LICENSE)
 ![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)
 
 CloverBin sorts the contigs of metagenome assemblies into genomes (metagenome-assembled
@@ -32,7 +32,7 @@ Every number on this page comes from a logged run in this repository
 
 ## How it works
 
-![How CloverBin works: inputs, preparation, the six steps of cloverbin run, options and output](https://raw.githubusercontent.com/Rasmus-allesoee/binner/main/docs/figures/architecture.png)
+![How CloverBin works: inputs, preparation, the six steps of cloverbin run, options and output](https://raw.githubusercontent.com/Rasmus-allesoee/CloverBin/main/docs/figures/architecture.png)
 
 CloverBin takes one assembly per sample and every sample's reads. Each sample keeps its own
 bins, while the other samples contribute their read depth and their overlapping contigs.
@@ -69,21 +69,21 @@ means more than 50% and less than 10%. Real samples are scored with CheckM2; the
 II sites are scored against their known genomes. Baselines ran with their documented
 recommended settings.
 
-![Near-complete genomes recovered by CloverBin, SemiBin2, VAMB and MetaBAT2 on six held-out people and four CAMI II sites](https://raw.githubusercontent.com/Rasmus-allesoee/binner/main/docs/figures/recovery.png)
+![Near-complete genomes recovered by CloverBin, SemiBin2, VAMB and MetaBAT2 on six held-out people and four CAMI II sites](https://raw.githubusercontent.com/Rasmus-allesoee/CloverBin/main/docs/figures/recovery.png)
 
 - **Six held-out people** (real reads): six people of Han et al. 2025's Human gut II cohort
   (PRJNA820119), assembled per sample with MEGAHIT, kept out of all development.
 - **Urogenital and Airways** are CAMI II test sites, sealed during development and scored
   once, at the end. **Gastrointestinal** and **Marine** were used during development.
 
-![Near-complete and medium-quality bins on the six held-out people](https://raw.githubusercontent.com/Rasmus-allesoee/binner/main/docs/figures/quality.png)
+![Near-complete and medium-quality bins on the six held-out people](https://raw.githubusercontent.com/Rasmus-allesoee/CloverBin/main/docs/figures/quality.png)
 
 The lead holds beyond the near-complete line: CloverBin also has the most medium-quality bins,
 so its extra near-complete genomes are not bins pushed over a threshold at others' expense.
 
-![Binning time and peak memory on the six held-out people](https://raw.githubusercontent.com/Rasmus-allesoee/binner/main/docs/figures/runtime.png)
+![Binning time and peak memory on the six held-out people](https://raw.githubusercontent.com/Rasmus-allesoee/CloverBin/main/docs/figures/runtime.png)
 
-![CloverBin's default, taxonomy mode and reassembly on the development cohort](https://raw.githubusercontent.com/Rasmus-allesoee/binner/main/docs/figures/modes.png)
+![CloverBin's default, taxonomy mode and reassembly on the development cohort](https://raw.githubusercontent.com/Rasmus-allesoee/CloverBin/main/docs/figures/modes.png)
 
 **Published numbers** (other evaluation runs, so only roughly comparable): on the same two
 sealed CAMI II sites with contigs of at least 2 kb, Kutuzova et al. 2026 (TaxVAMB, *Nature
@@ -99,10 +99,10 @@ not yet run on these sites. COMEBin and TaxVAMB need a GPU and have not yet been
 real cohorts; that comparison is planned.
 
 Every run behind these figures, with its run id, configuration and commit, is in
-[`experiments/E078-m3-milestone`](https://github.com/Rasmus-allesoee/binner/blob/main/experiments/E078-m3-milestone/README.md)
-and [`results/runs.jsonl`](https://github.com/Rasmus-allesoee/binner/blob/main/results/runs.jsonl).
+[`experiments/E078-m3-milestone`](https://github.com/Rasmus-allesoee/CloverBin/blob/main/experiments/E078-m3-milestone/README.md)
+and [`results/runs.jsonl`](https://github.com/Rasmus-allesoee/CloverBin/blob/main/results/runs.jsonl).
 The figures are drawn from that log by
-[`docs/figures/make_figures.py`](https://github.com/Rasmus-allesoee/binner/blob/main/docs/figures/make_figures.py).
+[`docs/figures/make_figures.py`](https://github.com/Rasmus-allesoee/CloverBin/blob/main/docs/figures/make_figures.py).
 
 ## Installation
 
@@ -130,8 +130,8 @@ pip install cloverbin
 (Linux, Intel and Apple Silicon Macs):
 
 ```bash
-git clone https://github.com/Rasmus-allesoee/binner.git cloverbin
-cd cloverbin
+git clone https://github.com/Rasmus-allesoee/CloverBin.git
+cd CloverBin
 pixi install
 pixi run cloverbin --help
 ```
@@ -217,7 +217,7 @@ cloverbin run ... --reassemble --reads reads.tsv
 ```
 
 **Your own configuration.** `--config FILE` takes a YAML file; start from
-[`configs/default.yaml`](https://github.com/Rasmus-allesoee/binner/blob/main/configs/default.yaml),
+[`configs/default.yaml`](https://github.com/Rasmus-allesoee/CloverBin/blob/main/configs/default.yaml),
 whose comments explain each setting. Unknown keys are an error.
 
 ## Output
@@ -257,7 +257,7 @@ same genome's contigs from several samples, and each sample's part becomes its o
 ## Citation
 
 A paper is in preparation. Until then, please cite this repository
-([`CITATION.cff`](https://github.com/Rasmus-allesoee/binner/blob/main/CITATION.cff)) and the
+([`CITATION.cff`](https://github.com/Rasmus-allesoee/CloverBin/blob/main/CITATION.cff)) and the
 tools CloverBin builds on.
 
 CloverBin's marker gene profiles are SemiBin2's 107-marker set (originally from Pfam and
@@ -283,9 +283,9 @@ pixi run check     # lint and tests
 pixi run binbench --help
 ```
 
-How coding agents work here: [AGENTS.md](https://github.com/Rasmus-allesoee/binner/blob/main/AGENTS.md).
+How coding agents work here: [AGENTS.md](https://github.com/Rasmus-allesoee/CloverBin/blob/main/AGENTS.md).
 The project continues [dl_binner](https://github.com/Rasmus-allesoee/dl_binner).
 
 ## License
 
-MIT, see [LICENSE](https://github.com/Rasmus-allesoee/binner/blob/main/LICENSE).
+MIT, see [LICENSE](https://github.com/Rasmus-allesoee/CloverBin/blob/main/LICENSE).

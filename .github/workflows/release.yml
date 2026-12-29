@@ -3,7 +3,7 @@ name: release
 # Publishes to PyPI when a GitHub release is published. PyPI trusts this workflow through a
 # "trusted publisher" (OpenID Connect): no API token is stored anywhere. The project's PyPI
 # owner registers it once at https://pypi.org/manage/account/publishing/ with project
-# cloverbin, owner Rasmus-allesoee, repository binner, workflow release.yml, environment pypi.
+# cloverbin, owner Rasmus-allesoee, repository CloverBin, workflow release.yml, environment pypi.
 
 on:
   release:
