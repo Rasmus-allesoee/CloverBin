@@ -126,7 +126,7 @@ def test_v0_needs_depth_and_its_reference(marker_community, test_panel, tmp_path
     with pytest.raises(ValueError, match="depth"):
         run(marker_community["contigs"], None, small(), tmp_path / "x",
             refs_dir=marker_community["root"])  # fmt: skip
-    with pytest.raises(FileNotFoundError, match="binbench refs"):
+    with pytest.raises(FileNotFoundError, match="binner refs"):
         run(marker_community["contigs"], marker_community["depth"], small(), tmp_path / "y",
             refs_dir=tmp_path)  # fmt: skip
     with pytest.raises(ValueError, match="unknown marker panel"):

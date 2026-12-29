@@ -55,6 +55,7 @@ class Panel:
     sha256: str
     n_families: int
     aliases: Mapping[str, str] = field(default_factory=dict)  # profile name -> family name
+    url: str = ""  # where `binner refs` downloads the file from (checked against sha256)
 
 
 SEMIBIN2_107 = Panel(
@@ -72,6 +73,9 @@ SEMIBIN2_107 = Panel(
             "TIGR02386": "TIGR02387",
         }
     ),
+    # The same file in SemiBin's repository (MIT licence) at that commit.
+    url="https://raw.githubusercontent.com/BigDataBiology/SemiBin/"
+    "e92a6214be87bdc15e4197fcccdeef08b1f21f75/SemiBin/marker.hmm",
 )
 PANELS: Mapping[str, Panel] = MappingProxyType({SEMIBIN2_107.name: SEMIBIN2_107})
 
@@ -85,6 +89,35 @@ def reference_path(panel: Panel, refs_dir: str | Path | None = None) -> Path:
             f"BINNER_REFS to the folder holding {panel.filename}"
         )
     return Path(root) / panel.filename
+
+
+def is_installed(panel: Panel, refs_dir: str | Path) -> bool:
+    """Whether `refs_dir` already holds the panel's HMM file with the right SHA-256."""
+    path = Path(refs_dir) / panel.filename
+    return path.exists() and _sha256(path) == panel.sha256
+
+
+def download_reference(panel: Panel, refs_dir: str | Path, url: str | None = None) -> Path:
+    """Download a panel's HMM file into `refs_dir` and check its SHA-256; returns the file.
+
+    `url` defaults to the panel's own; the download goes to a partial file first, so
+    an interrupted or wrong download never carries the panel's name.
+    """
+    import shutil
+    import urllib.request
+
+    url = url or panel.url
+    if not url:
+        raise ValueError(f"panel {panel.name!r} has no download address: install it from a file")
+    dest = Path(refs_dir) / panel.filename
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    partial = dest.with_name(dest.name + ".download")
+    try:
+        with urllib.request.urlopen(url, timeout=120) as response, open(partial, "wb") as out:
+            shutil.copyfileobj(response, out)
+        return install_reference(panel, partial, refs_dir)
+    finally:
+        partial.unlink(missing_ok=True)
 
 
 def install_reference(panel: Panel, source: str | Path, refs_dir: str | Path) -> Path:
@@ -126,8 +159,8 @@ def load_panel(panel: Panel, path: str | Path) -> LoadedPanel:
     path = Path(path)
     if not path.exists():
         raise FileNotFoundError(
-            f"{path} is missing: copy marker panel {panel.name!r} there "
-            "(`binbench refs` copies SemiBin2's marker.hmm from its pixi environment)"
+            f"{path} is missing: run `binner refs --refs {path.parent}` to download marker "
+            f"panel {panel.name!r}"
         )
     actual = _sha256(path)
     if actual != panel.sha256:

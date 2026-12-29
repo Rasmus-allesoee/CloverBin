@@ -182,3 +182,49 @@ def test_install_reference_checks_the_checksum(kit, tmp_path):
     with pytest.raises(ValueError, match="SHA-256"):
         install_reference(kit["panel"], other, tmp_path / "refs2")
     assert not (tmp_path / "refs2").exists()
+
+
+def test_download_reference_checks_the_checksum(kit, tmp_path):
+    source = kit["root"] / "panel.hmm"
+    dest = markers.download_reference(kit["panel"], tmp_path / "refs", url=source.as_uri())
+    assert dest.read_bytes() == source.read_bytes()
+    assert markers.is_installed(kit["panel"], tmp_path / "refs")
+    assert not list((tmp_path / "refs").glob("*.download"))
+    other = tmp_path / "other.hmm"
+    other.write_bytes(source.read_bytes() + b"\n")
+    with pytest.raises(ValueError, match="SHA-256"):
+        markers.download_reference(kit["panel"], tmp_path / "refs2", url=other.as_uri())
+    assert not list((tmp_path / "refs2").iterdir())
+    with pytest.raises(ValueError, match="no download address"):
+        markers.download_reference(kit["panel"], tmp_path / "refs3")
+
+
+def test_default_panel_downloads_from_a_pinned_commit():
+    url = markers.PANELS["semibin2-107"].url
+    assert url.startswith("https://raw.githubusercontent.com/BigDataBiology/SemiBin/")
+    assert len(url.split("/")[5]) == 40  # a full commit hash, never a moving branch
+
+
+def test_cli_refs_installs_the_panel_once(kit, tmp_path, monkeypatch, capsys):
+    from binner.cli import main
+
+    panel = markers.Panel(
+        "semibin2-107", "semibin2-marker.hmm", kit["panel"].sha256, 3, kit["panel"].aliases,
+        url=(kit["root"] / "panel.hmm").as_uri(),
+    )  # fmt: skip
+    monkeypatch.setattr(markers, "PANELS", {"semibin2-107": panel})
+    monkeypatch.delenv("BINNER_REFS", raising=False)
+    with pytest.raises(SystemExit):
+        main(["refs"])
+    assert main(["refs", "--refs", str(tmp_path / "a")]) == 0
+    assert "installed" in capsys.readouterr().out
+    assert main(["refs", "--refs", str(tmp_path / "a")]) == 0
+    assert "in place" in capsys.readouterr().out
+    monkeypatch.setenv("BINNER_REFS", str(tmp_path / "b"))
+    assert main(["refs", "--from", str(kit["root"] / "panel.hmm")]) == 0
+    assert markers.is_installed(panel, tmp_path / "b")
+
+
+def test_missing_panel_names_binner_refs(kit, tmp_path):
+    with pytest.raises(FileNotFoundError, match="binner refs"):
+        load_panel(kit["panel"], tmp_path / "missing.hmm")

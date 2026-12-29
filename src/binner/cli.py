@@ -1,6 +1,8 @@
 """Command-line interface.
 
 - `binner run ...`: bin an assembly (`binner.pipeline`).
+- `binner refs [--refs DIR] [--from FILE]`: download (or copy) the marker panel's HMM file,
+  checked against its SHA-256 (`binner.markers`).
 - `binner taxa --metabuli FILE --out FILE`: a taxa file for v0's taxonomy mode from
   Metabuli's classification (`binner.taxonomy`).
 - `binner depth sample ...`: one sample's SAM (with secondary alignments) -> equivalence
@@ -15,6 +17,7 @@ import argparse
 import contextlib
 import json
 import sys
+from pathlib import Path
 
 from binner import __version__
 from binner.pipeline import Config, run
@@ -55,6 +58,12 @@ def main(argv: list[str] | None = None) -> int:
     p_run.add_argument(
         "--reads",
         help="reads table (TSV: sample, reads_1[, reads_2]) for a v0 config with reassemble on",
+    )
+
+    p_refs = sub.add_parser("refs", help="download the marker gene reference (once)")
+    p_refs.add_argument("--refs", help="folder to put it in (default: $BINNER_REFS)")
+    p_refs.add_argument(
+        "--from", dest="source", help="install from this file instead of downloading it"
     )
 
     p_taxa = sub.add_parser("taxa", help="write a taxa file from a classifier's output")
@@ -108,6 +117,23 @@ def main(argv: list[str] | None = None) -> int:
         )  # fmt: skip
         json.dump(result.stats, sys.stdout, indent=1)
         sys.stdout.write("\n")
+    elif args.command == "refs":
+        import os
+
+        from binner.markers import PANELS, download_reference, install_reference, is_installed
+
+        panel = PANELS[Config().markers]
+        folder = args.refs or os.environ.get("BINNER_REFS")
+        if not folder:
+            parser.error("refs: pass --refs DIR or set BINNER_REFS")
+        if is_installed(panel, folder):
+            print(f"{panel.name}: {Path(folder) / panel.filename} is in place")
+            return 0
+        if args.source:
+            dest = install_reference(panel, args.source, folder)
+        else:
+            dest = download_reference(panel, folder)
+        print(f"{panel.name}: installed {dest}")
     elif args.command == "taxa":
         from binner.taxonomy import metabuli_taxa, write_taxa
 
