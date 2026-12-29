@@ -61,10 +61,13 @@ def test_binner_cli(community, tmp_path, capsys):
             "--out",
             str(tmp_path / "cli"),
             "--no-fasta",
+            "--json",
         ]
     )
     assert code == 0
-    assert json.loads(capsys.readouterr().out)["bins"] >= 2
+    printed = json.loads(capsys.readouterr().out)
+    assert printed["status"] == "complete" and printed["bins"] >= 2
+    assert printed["quality"] is None and printed["next"] is None  # no markers, no FASTA files
     assert not (tmp_path / "cli" / "bins").exists()  # --no-fasta: bins.tsv only
 
 

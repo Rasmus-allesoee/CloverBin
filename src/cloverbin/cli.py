@@ -4,6 +4,10 @@
   preset name (`cloverbin.presets`: default, the released configuration, or taxonomy). Besides
   `bins.tsv` it writes each bin as `OUT/bins/<bin>.fa` (`cloverbin.io.write_bin_fastas`;
   with `--separator` every bin is one sample's, `<sample>_<bin>`), unless `--no-fasta`.
+  Progress goes to stderr (`cloverbin.progress`: a live display on a terminal, dated lines
+  elsewhere) and to `OUT/cloverbin.log`; the result goes to stdout, as a summary for people or
+  with `--json` as one JSON object. A run that fails says why in a line or two, keeps the
+  traceback in the log and returns 1 (130 when interrupted).
 - `cloverbin contigs --out FILE SAMPLE=FASTA ...`: per-sample assemblies joined into one
   multi-split FASTA with sample-prefixed ids (`cloverbin.io.join_assemblies`).
 - `cloverbin refs [--refs DIR] [--from FILE]`: download (or copy) the marker panel's HMM file,
@@ -22,11 +26,34 @@ import argparse
 import contextlib
 import dataclasses
 import json
+import os
+import shlex
 import sys
+import traceback
 from pathlib import Path
 
 from cloverbin import __version__
-from cloverbin.pipeline import Config, run
+
+RUN_HELP = """\
+output, in the --out folder:
+  bins/*.fa      the genome bins
+  bin_info.tsv   size, quality (marker-gene estimate) and origin of every bin
+  bins.tsv       contig_id, bin_id
+  run.json       the full record; written last, so it exists only for a finished run
+  cloverbin.log  every step with its time, and the traceback if the run failed
+
+for scripts and AI agents:
+  cloverbin run ... --json      stdout is one JSON object: status, bins, quality, outputs
+  Without a terminal, progress is plain dated lines on stderr (or --progress off).
+  Exit code: 0 finished, 1 failed, 2 wrong options, 130 interrupted.
+"""
+
+
+def run(*args, **kwargs):
+    """`cloverbin.pipeline.run`, imported when needed: it loads the numerical libraries."""
+    from cloverbin.pipeline import run as pipeline_run
+
+    return pipeline_run(*args, **kwargs)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -36,7 +63,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--version", action="version", version=f"cloverbin {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
 
-    p_run = sub.add_parser("run", help="bin an assembly")
+    p_run = sub.add_parser(
+        "run", help="bin an assembly", epilog=RUN_HELP,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )  # fmt: skip
     p_run.add_argument("--contigs", required=True, help="assembly FASTA (.gz allowed)")
     p_run.add_argument("--depth", help="depth TSV: contig_id then one column per sample")
     p_run.add_argument(
@@ -47,6 +77,14 @@ def main(argv: list[str] | None = None) -> int:
     p_run.add_argument(
         "--out", required=True, help="output directory (bins.tsv, bins/*.fa, run.json)"
     )
+    p_run.add_argument(
+        "--json", action="store_true", help="print the result as one JSON object, not as text"
+    )
+    p_run.add_argument(
+        "--progress", choices=("auto", "live", "plain", "off"), default="auto",
+        help="live display, plain lines, or nothing on stderr (default: live on a terminal, "
+        "plain elsewhere)",
+    )  # fmt: skip
     p_run.add_argument(
         "--no-fasta", action="store_true", help="write bins.tsv only, no FASTA files of bins"
     )
@@ -145,25 +183,8 @@ def main(argv: list[str] | None = None) -> int:
 
     args = parser.parse_args(argv)
     if args.command == "run":
-        config = Config.from_yaml(_config_path(args.config, parser))
-        if args.reassemble:
-            config = dataclasses.replace(config, reassemble="own")
-        result = run(
-            args.contigs, args.depth, config, args.out,
-            refs_dir=args.refs, cache_dir=args.cache, threads=args.threads,
-            separator=args.separator, taxonomy_path=args.taxonomy, features_path=args.features,
-            split_depth_path=args.split_depth, reads_path=args.reads,
-        )  # fmt: skip
-        if not args.no_fasta:
-            from cloverbin.io import write_bin_fastas
-
-            sources = [Path(args.contigs)]
-            if (Path(args.out) / "reassembled.fna").exists() and config.reassemble != "off":
-                sources.append(Path(args.out) / "reassembled.fna")
-            write_bin_fastas(result.binning, sources, Path(args.out) / "bins")
-        json.dump(result.stats, sys.stdout, indent=1)
-        sys.stdout.write("\n")
-    elif args.command == "contigs":
+        return _run(args, parser, sys.argv[1:] if argv is None else argv)
+    if args.command == "contigs":
         from cloverbin.io import join_assemblies
 
         pairs = []
@@ -175,9 +196,8 @@ def main(argv: list[str] | None = None) -> int:
         counts = join_assemblies(pairs, args.out, args.separator, args.min_length)
         print(f"{sum(counts.values())} contigs from {len(counts)} samples written to {args.out}")
     elif args.command == "refs":
-        import os
-
         from cloverbin.markers import PANELS, download_reference, install_reference, is_installed
+        from cloverbin.pipeline import Config
         from cloverbin.presets import preset_path
 
         panel = PANELS[Config.from_yaml(preset_path("default")).markers]
@@ -210,14 +230,88 @@ def main(argv: list[str] | None = None) -> int:
                 max_iterations=args.max_iterations, tolerance=args.tolerance,
                 threads=args.threads, halves=args.halves,
             )  # fmt: skip
-        summary = {k: stats[k] for k in ("records", "templates", "classes", "split_templates")}
-        print(json.dumps(summary | {"em": stats["em"]}))
+        placed = stats["templates"] - stats["unmapped_templates"]
+        print(f"{args.name}: {placed:,} read pairs (or single reads) placed on "
+              f"{stats['contigs']:,} contigs; depth in {args.out_prefix}.depth.tsv.gz")  # fmt: skip
     elif args.command == "depth" and args.depth_command == "merge":
         from cloverbin.depth import merge_halves, merge_tables
 
-        columns = (merge_halves if args.halves else merge_tables)(args.files, args.out)
+        (merge_halves if args.halves else merge_tables)(args.files, args.out)
         kind = "split depth" if args.halves else "depth"
-        print(f"{len(columns)} {kind} columns written to {args.out}")
+        n = len(args.files)
+        print(f"{kind} of {n} sample{'' if n == 1 else 's'} written to {args.out}")
+    return 0
+
+
+def _progress_mode(choice: str) -> str:
+    """`auto`: live on a terminal that can draw it, plain lines anywhere else."""
+    if choice != "auto":
+        return choice
+    able = sys.stderr.isatty() and os.environ.get("TERM", "") not in ("", "dumb")
+    return "live" if able and "utf" in (sys.stderr.encoding or "").lower() else "plain"
+
+
+def _run(args, parser: argparse.ArgumentParser, argv: list[str]) -> int:
+    """`cloverbin run`: the run with its progress, then its result or what went wrong."""
+    from cloverbin.progress import Reporter
+
+    config_path = _config_path(args.config, parser)
+    for name in ("contigs", "depth", "split_depth", "taxonomy", "features", "reads"):
+        path = getattr(args, name)
+        if path and not Path(path).is_file():
+            parser.error(f"--{name.replace('_', '-')}: no such file: {path}")
+    log = Path(args.out) / "cloverbin.log"
+    command = shlex.join(["cloverbin", *argv])
+    error = ""
+    code = 0
+    with Reporter(_progress_mode(args.progress), log) as reporter:
+        reporter.line(f"CloverBin {__version__}, {args.threads} threads, output in {args.out}")
+        reporter.line(f"command: {command}")
+        try:
+            from cloverbin.pipeline import Config
+
+            config = Config.from_yaml(config_path)
+            if args.reassemble:
+                config = dataclasses.replace(config, reassemble="own")
+            result = run(
+                args.contigs, args.depth, config, args.out,
+                refs_dir=args.refs, cache_dir=args.cache, threads=args.threads,
+                separator=args.separator, taxonomy_path=args.taxonomy, features_path=args.features,
+                split_depth_path=args.split_depth, reads_path=args.reads,
+                fastas=not args.no_fasta, command=command,
+            )  # fmt: skip
+        except KeyboardInterrupt:
+            code, error = 130, "interrupted"
+        except Exception as exc:
+            code = 1
+            # str(KeyError("x")) is "'x'"
+            error = str(exc.args[0] if isinstance(exc, KeyError) and exc.args else exc)
+            error = error or type(exc).__name__
+            if not isinstance(exc, (ValueError, KeyError, OSError)):
+                error = f"{type(exc).__name__}: {error} (this looks like a bug in CloverBin)"
+            trace = traceback.format_exc()
+        if code:
+            reporter.abort()
+            reporter.line(f"FAILED: {error}")
+            if code == 1:
+                reporter.log_only(trace)
+        else:
+            reporter.line(f"complete: {result.summary['bins']} bins")
+        step = reporter.failed
+    if code:
+        if args.json:
+            print(json.dumps({"status": "failed", "step": step, "error": error, "log": str(log)}))
+        where = f' in "{step}"' if step else ""
+        print(f"\n ✖ CloverBin stopped{where}: {error}\n   Details: {log}", file=sys.stderr)
+        return code
+    if args.json:
+        json.dump({"status": "complete", **result.summary, "log": str(log)}, sys.stdout, indent=1)
+        sys.stdout.write("\n")
+    else:
+        from cloverbin.screen import print_summary
+
+        outputs = result.summary["outputs"] | {str(log): "every step with its time"}
+        print_summary(result.summary | {"outputs": outputs})
     return 0
 
 

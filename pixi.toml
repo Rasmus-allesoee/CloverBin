@@ -30,6 +30,7 @@ minimap2 = "2.*"
 # strobealign and rebuilds bins with SPAdes. About 25 MB.
 spades = "4.*"
 strobealign = "0.20.*"
+rich = ">=13.7"  # the live progress display and the final summary (cloverbin.screen)
 
 # Apple Silicon has no MKL build of PyTorch: the generic CPU build (v1.0, for users' Macs).
 [target.osx-arm64.dependencies]

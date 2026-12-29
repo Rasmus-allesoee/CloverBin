@@ -41,20 +41,28 @@ def captured(monkeypatch):
 
     def fake_run(contigs, depth, config, out, **kwargs):
         seen["config"] = config
-        return type("R", (), {"stats": {"bins": 0}, "binning": {}})()
+        return type("R", (), {"summary": {"bins": 0, "outputs": {}}})()
 
     monkeypatch.setattr(cli, "run", fake_run)
     return seen
 
 
-def test_run_uses_the_default_preset_without_config(captured, tmp_path):
-    assert cli.main(["run", "--contigs", "c.fna", "--out", str(tmp_path), "--no-fasta"]) == 0
+@pytest.fixture
+def contigs(tmp_path):
+    (tmp_path / "c.fna").write_text(">c1\nACGT\n")
+    return str(tmp_path / "c.fna")
+
+
+def test_run_uses_the_default_preset_without_config(captured, contigs, tmp_path):
+    assert cli.main(["run", "--contigs", contigs, "--out", str(tmp_path), "--json"]) == 0
     assert captured["config"] == Config.from_yaml(preset_path("default"))
     assert captured["config"].reassemble == "off"
 
 
-def test_run_takes_a_preset_name_a_file_and_the_reassemble_flag(captured, tmp_path, monkeypatch):
-    argv = ["run", "--contigs", "c.fna", "--out", str(tmp_path), "--no-fasta"]
+def test_run_takes_a_preset_name_a_file_and_the_reassemble_flag(
+    captured, contigs, tmp_path, monkeypatch
+):
+    argv = ["run", "--contigs", contigs, "--out", str(tmp_path), "--json"]
     cli.main([*argv, "--config", "taxonomy", "--reassemble"])
     assert captured["config"].taxonomy_split == "genus"
     assert captured["config"].reassemble == "own"

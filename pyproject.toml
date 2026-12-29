@@ -36,6 +36,7 @@ dependencies = [
     "igraph>=0.11",
     "numba>=0.60",
     "torch>=2.4",
+    "rich>=13.7",
 ]
 
 [project.urls]

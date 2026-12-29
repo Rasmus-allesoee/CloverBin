@@ -186,6 +186,10 @@ cloverbin run --contigs contigs.fna --depth depth.tsv.gz --split-depth halves.ts
   --separator C --refs ~/cloverbin-refs --threads 16 --out out
 ```
 
+A live display shows every step, how far it is, and a rough time left once the networks are
+half trained. It ends with a summary: the bins and their estimated quality, in total and per
+sample, and where the files are.
+
 **5. Check the bins**, for example with CheckM2:
 
 ```bash
@@ -230,10 +234,18 @@ In the `--out` folder:
 | File | Contents |
 | --- | --- |
 | `bins/<sample>_<bin>.fa` | one FASTA per bin, ready for CheckM2 or GTDB-Tk |
+| `bin_info.tsv` | one line per bin, best first: estimated completeness and contamination, quality tier, size, contigs, N50, origin |
 | `bins.tsv` | `contig_id`, `bin_id` for every binned contig |
-| `run.json` | version, configuration, input checksums, counts, stage timings and peak memory |
-| `selection.tsv` | each selected bin's origin and marker-gene quality |
-| `recruits.tsv` | contigs added by recruitment, and to which bin |
+| `run.json` | the full record: a summary, version, command, configuration, input checksums, counts, stage timings and peak memory |
+| `cloverbin.log` | every step with its time and result, and the traceback if a run failed |
+
+The quality in `bin_info.tsv` is CloverBin's own estimate from its 107 marker genes; check it
+with CheckM2 before you report it. The other files explain how the bins came about:
+
+| File | Contents |
+| --- | --- |
+| `selection.tsv` | the bins chosen per sample before the co-assembly step; `final_bins` names what each became (empty: replaced) |
+| `recruits.tsv` | contigs added by recruitment, to which bin, and `final_bin`, where they ended |
 | `pooled.tsv`, `pooled-selection.tsv` | the co-assembly step's bins and which per-sample bins they replaced |
 | `reassembled.fna`, `reassemble.json` | with `--reassemble`: rebuilt contigs and each bin's choice |
 
@@ -241,6 +253,18 @@ Every bin is one sample's, and its name starts with that sample (`S1_bin_00012`,
 `S2_pooled_00007`). A bin named `pooled` comes from the co-assembly step; the same number in
 two samples means the same genome was found in both, each bin holding its own sample's contigs.
 Bins under 200 kb are not written. `--no-fasta` writes `bins.tsv` without the FASTA files.
+
+### For scripts and AI agents
+
+- `cloverbin run ... --json` prints one short JSON object on stdout: `status`, the number of
+  bins, their quality, per-sample counts, notes, the output files and the next command. A
+  failed run prints `status: "failed"` with the `step`, the `error` and the `log`.
+- Exit codes: 0 finished, 1 failed, 2 wrong options, 130 interrupted. `run.json` is written last,
+  with `"status": "complete"`.
+- Without a terminal, progress is plain dated lines on stderr, a few per step
+  (`--progress live|plain|off` chooses). The same lines are in `cloverbin.log`.
+- For the result read `summary` in `run.json` or `bin_info.tsv`; bin names are the same in every
+  file. `run.json` also describes the diagnostic files, under `diagnostics`.
 
 ## Limitations
 

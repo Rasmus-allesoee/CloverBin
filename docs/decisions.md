@@ -4,6 +4,27 @@ Newest first. Record decisions that change direction, defaults or rules: the
 decision, why, the alternatives considered, and when to revisit. Numbering
 continues from dl_binner's D016, so every D-number is unique across both repos.
 
+## D067 — 2026-12-29: runs show live progress, end with a summary, and name bins one way
+
+**Decision.** `cloverbin run` reports every step while it works (a live display on a terminal,
+dated lines elsewhere, both in `cloverbin.log`) and ends with a summary of the bins, their
+estimated quality and the files. `--json` prints a short object for agents; the full statistics
+stay in `run.json`. Every output file uses the names of `bins.tsv`, and `bin_info.tsv` lists each
+bin's quality, size and origin. `rich` becomes a dependency. Goes out in 1.0.1.
+
+**Why.** The owner ran the tool as a user: it was silent for the whole run and then printed 530
+lines of JSON. `selection.tsv` and `recruits.tsv` named bins `bin_00001` where `bins.tsv` has
+`S1_bin_00001`, and `samples` counted depth columns (4 for 2 samples). Agents run most software
+now, so stdout, exit codes and files must serve them too. The overall bar weighs the steps by
+their share of E078's runs; checked against those runs, the time left was mostly within a third
+of the truth once the networks were half trained, so it is hidden before and called rough.
+
+**Alternatives.** Our own terminal drawing without a dependency (window sizes, colour depth and
+cursor handling are easy to get wrong); a progress bar per step (says nothing about the
+whole run); the quality estimate only in the terminal (agents and tables need it in a file).
+
+**Revisit** the weights if a default stage's share of the time changes much.
+
 ## D066 — 2026-12-29: every output bin is one sample's
 
 **Decision.** With a sample separator, `cloverbin run` splits the finished binning by sample:

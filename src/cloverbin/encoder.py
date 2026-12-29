@@ -78,6 +78,7 @@ from pathlib import Path
 
 import numpy as np
 
+from cloverbin import progress
 from cloverbin.features.composition import kmer_frequencies
 
 PSEUDO = 1e-5
@@ -242,7 +243,7 @@ def _model(n_features: int):
 
 
 def _train_and_embed(whole, trains, halves, params: EncoderParams, threads: int,
-                     checkpoint: Path | None = None):  # fmt: skip
+                     checkpoint: Path | None = None, slot: int = 0):  # fmt: skip
     """Train one model on a training set (see the module docstring); embed every row.
 
     With `checkpoint`, the state is saved there after every epoch, and training continues
@@ -278,6 +279,7 @@ def _train_and_embed(whole, trains, halves, params: EncoderParams, threads: int,
             rng.bit_generator.state = state["rng"]
             torch.set_rng_state(state["torch_rng"])
             first_epoch, steps, earlier = state["epoch"] + 1, state["steps"], state["seconds"]
+        loss = None
         for epoch in range(first_epoch, params.epochs):
             i1 = rng.integers(0, n, n_neg)
             i2 = (i1 + 1 + rng.integers(0, n - 1, n_neg)) % n
@@ -297,6 +299,7 @@ def _train_and_embed(whole, trains, halves, params: EncoderParams, threads: int,
                 opt.step()
                 steps += 1
             sched.step()
+            _report(slot, epoch, params.epochs, loss)
             if checkpoint is not None:
                 tmp = checkpoint.with_suffix(".tmp")
                 torch.save({"model": model.state_dict(), "opt": opt.state_dict(),
@@ -320,7 +323,8 @@ def _train_and_embed(whole, trains, halves, params: EncoderParams, threads: int,
 
 
 def _train_ntxent(whole, trains, halves, params: EncoderParams, threads: int,
-                  checkpoint: Path | None = None, own: int | None = None, frags=None):  # fmt: skip
+                  checkpoint: Path | None = None, own: int | None = None, frags=None,
+                  slot: int = 0):  # fmt: skip
     """In-batch contrastive training (NT-Xent, the module docstring); embed every row.
 
     `halves` holds both halves of every training contig, in training order. `own` is the
@@ -372,6 +376,7 @@ def _train_ntxent(whole, trains, halves, params: EncoderParams, threads: int,
             first_epoch, steps, earlier = state["epoch"] + 1, state["steps"], state["seconds"]
         target = torch.cat([torch.arange(batch, 2 * batch), torch.arange(batch)])
         self_mask = torch.eye(2 * batch, dtype=torch.bool)
+        loss = None
         for epoch in range(first_epoch, epochs):
             if params.fragments:  # each fragment's depth, re-sampled at its length
                 lam = fdepth * flen[..., None] / READ_LENGTH
@@ -406,6 +411,7 @@ def _train_ntxent(whole, trains, halves, params: EncoderParams, threads: int,
                 opt.step()
                 steps += 1
             sched.step()
+            _report(slot, epoch, epochs, loss)
             if checkpoint is not None and ((epoch + 1) % every == 0 or epoch + 1 == epochs):
                 tmp = checkpoint.with_suffix(".tmp")
                 torch.save({"model": model.state_dict(), "opt": opt.state_dict(),
@@ -452,7 +458,36 @@ def training_key(whole, trains, halves, params: EncoderParams, threads: int) -> 
     return h.hexdigest()
 
 
-def _task(seqs, h1, h2, params: EncoderParams, threads: int, cache_dir=None, own=None):
+# What the trainings report while they run, for the display only: per training the share of its
+# epochs done, and its loss at `LOSS_POINTS` moments. Shared memory when they run in workers.
+LOSS_POINTS = 24
+_SHARES = _LOSSES = None
+
+
+def _watch_with(shares, losses) -> None:
+    global _SHARES, _LOSSES
+    _SHARES, _LOSSES = shares, losses
+
+
+def _report(slot: int, epoch: int, epochs: int, loss) -> None:
+    if _SHARES is None:
+        return
+    _SHARES[slot] = (epoch + 1) / epochs
+    point = epoch * LOSS_POINTS // epochs
+    if loss is not None and _LOSSES[slot * LOSS_POINTS + point] == 0:
+        _LOSSES[slot * LOSS_POINTS + point] = float(loss.detach())
+
+
+def _detail(jobs, members: int, shares, losses) -> dict:
+    """The display's detail: each sample's trainings, and the mean loss at each moment."""
+    done = list(shares)
+    cells = [(jobs[k][0], done[k : k + members]) for k in range(0, len(jobs), members)]
+    table = np.array(losses).reshape(len(jobs), LOSS_POINTS)
+    curve = [float(c[c != 0].mean()) for c in table.T if (c != 0).any()]
+    return {"cells": cells, "loss": curve}
+
+
+def _task(slot, seqs, h1, h2, params: EncoderParams, threads: int, cache_dir=None, own=None):
     t0 = time.perf_counter()
     whole, trains, halves, info = _inputs(seqs, h1, h2, params)
     info["inputs_seconds"] = round(time.perf_counter() - t0, 1)
@@ -466,13 +501,15 @@ def _task(seqs, h1, h2, params: EncoderParams, threads: int, cache_dir=None, own
         if done.exists():
             with np.load(done, allow_pickle=False) as npz:
                 emb, cached = npz["x"], json.loads(str(npz["info"]))
+            _report(slot, 0, 1, None)
             return emb, info | cached | {"cache": "hit"}
     if params.loss == "ntxent":
         frags = _fragments(seqs, h1, h2, params) if params.fragments else None
         emb, train_info = _train_ntxent(whole, trains, halves, params, threads, checkpoint, own,
-                                        frags)  # fmt: skip
+                                        frags, slot)  # fmt: skip
     else:
-        emb, train_info = _train_and_embed(whole, trains, halves, params, threads, checkpoint)
+        emb, train_info = _train_and_embed(whole, trains, halves, params, threads, checkpoint,
+                                           slot)  # fmt: skip
     if done is not None:
         tmp = done.with_suffix(".tmp.npz")
         np.savez(tmp, x=emb, info=json.dumps(train_info))
@@ -510,12 +547,27 @@ def embed(seqs, h1, h2, samples, sample_names, params: EncoderParams, threads: i
     jobs = [(name, idx, m) for name, idx in groups for m in range(params.members)]
     workers = max(1, min(len(jobs), threads))
     per = max(1, threads // workers)
-    tasks = [([seqs[i] for i in idx], h1[idx], h2[idx], replace(params, seed=params.seed + m),
-              per, cache_dir, owns[name]) for name, idx, m in jobs]  # fmt: skip
+    tasks = [(k, [seqs[i] for i in idx], h1[idx], h2[idx], replace(params, seed=params.seed + m),
+              per, cache_dir, owns[name]) for k, (name, idx, m) in enumerate(jobs)]  # fmt: skip
+    context = get_context("spawn")
     if workers == 1:
-        results = [_task(*t) for t in tasks]
+        shares, losses = [0.0] * len(jobs), [0.0] * (len(jobs) * LOSS_POINTS)
     else:
-        with ProcessPoolExecutor(workers, mp_context=get_context("spawn")) as pool:
+        shares = context.RawArray("d", len(jobs))
+        losses = context.RawArray("d", len(jobs) * LOSS_POINTS)
+    st = progress.current()
+    st.total(len(jobs))
+    st.watch(lambda: sum(shares))
+    st.detail(lambda: _detail(jobs, params.members, shares, losses))
+    if workers == 1:
+        _watch_with(shares, losses)
+        try:
+            results = [_task(*t) for t in tasks]
+        finally:
+            _watch_with(None, None)
+    else:
+        with ProcessPoolExecutor(workers, mp_context=context, initializer=_watch_with,
+                                 initargs=(shares, losses)) as pool:  # fmt: skip
             results = list(pool.map(_task, *zip(*tasks, strict=True)))
     x = np.zeros((len(seqs), EMBEDDING_DIM * params.members), dtype=np.float32)
     stats = {"trainings": {}, "workers": workers, "threads_per_training": per,

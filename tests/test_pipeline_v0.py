@@ -148,7 +148,8 @@ def test_binner_cli_runs_v0(marker_community, test_panel, tmp_path, capsys):
         "--cache", str(tmp_path / "cache"), "--threads", "2",
     ])  # fmt: skip
     assert code == 0
-    stats = json.loads(capsys.readouterr().out)
+    assert "3 bins from 1 sample" in capsys.readouterr().out
+    stats = json.loads((tmp_path / "cli" / "run.json").read_text())["stats"]
     assert stats["bins"] == 3 and stats["threads"] == 2
     # One FASTA per bin, holding exactly the contigs bins.tsv gives it.
     binning = read_bins(tmp_path / "cli" / "bins.tsv")

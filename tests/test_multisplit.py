@@ -211,7 +211,8 @@ def test_binner_cli_takes_a_separator(multisplit_community, multisplit_panel, tm
         "--separator", "C",
     ])  # fmt: skip
     assert code == 0
-    stats = json.loads(capsys.readouterr().out)
+    assert f"{PAIRS} bins from 2 samples" in capsys.readouterr().out
+    stats = json.loads((tmp_path / "cli" / "run.json").read_text())["stats"]
     assert stats["multisplit"]["samples"] == ["S1", "S2"] and stats["bins"] == PAIRS
     assert set(stats["peak_memory_mb"]) == {"markers", "features", "graph", "select"}
     # bins.tsv names every bin by its sample, and the FASTA files follow it.

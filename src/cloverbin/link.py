@@ -146,14 +146,14 @@ def read_contigs(path: str | Path, separator: str) -> Contigs:
 # --- 1. overlaps ---------------------------------------------------------------------------
 
 
-@njit(cache=True)
+@njit(nogil=True, cache=True)
 def _mix(x):
     x = (x ^ (x >> np.uint64(30))) * np.uint64(0xBF58476D1CE4E5B9)
     x = (x ^ (x >> np.uint64(27))) * np.uint64(0x94D049BB133111EB)
     return x ^ (x >> np.uint64(31))
 
 
-@njit(parallel=True, cache=True)
+@njit(parallel=True, nogil=True, cache=True)
 def _end_kmers(seq, start):
     """Canonical code, strand (1: forward) and validity of each contig's first and last 31-mer."""
     n = len(start) - 1
@@ -180,7 +180,7 @@ def _end_kmers(seq, start):
     return key, forward, valid
 
 
-@njit(cache=True)
+@njit(nogil=True, cache=True)
 def _build_filter(keys, bits):
     """A bit per hash prefix: most 31-mers of the assemblies are rejected by one lookup."""
     words = np.zeros(1 << max(bits - 6, 0), dtype=np.uint64)
@@ -191,7 +191,7 @@ def _build_filter(keys, bits):
     return words
 
 
-@njit(cache=True)
+@njit(nogil=True, cache=True)
 def _base(seq, lo, hi, rc, p):
     """Base p of the contig seq[lo:hi], read on the reverse strand if rc."""
     if rc:
@@ -200,7 +200,7 @@ def _base(seq, lo, hi, rc, p):
     return seq[lo + p]
 
 
-@njit(cache=True)
+@njit(nogil=True, cache=True)
 def _scan(q, seq, start, keys, entry, forward, words, bits, min_overlap, out, at):
     """Overlaps of contig q with the contigs whose end 31-mers it holds, each pair once.
 
@@ -265,7 +265,7 @@ def _scan(q, seq, start, keys, entry, forward, words, bits, min_overlap, out, at
     return found
 
 
-@njit(parallel=True, cache=True)
+@njit(parallel=True, nogil=True, cache=True)
 def _overlaps(seq, start, keys, entry, forward, words, bits, min_overlap):
     n = len(start) - 1
     nothing = np.zeros((0, 4), dtype=np.int64)
@@ -284,7 +284,7 @@ def _overlaps(seq, start, keys, entry, forward, words, bits, min_overlap):
 # --- 2-3. ambiguous ends and links ------------------------------------------------------------
 
 
-@njit(cache=True)
+@njit(nogil=True, cache=True)
 def _neighbours(pairs, start):
     """Both directions of every overlap, per contig: (other, its offset in this one, strand)."""
     n = len(start) - 1
@@ -306,7 +306,7 @@ def _neighbours(pairs, start):
     return first, near
 
 
-@njit(cache=True)
+@njit(nogil=True, cache=True)
 def _is_ambiguous(i, right, seq, start, sample, first, near):
     li = start[i + 1] - start[i]
     far, reach = -1, 0
@@ -340,7 +340,7 @@ def _is_ambiguous(i, right, seq, start, sample, first, near):
     return False
 
 
-@njit(parallel=True, cache=True)
+@njit(parallel=True, nogil=True, cache=True)
 def _ambiguous(seq, start, sample, first, near):
     n = len(start) - 1
     out = np.zeros((n, 2), dtype=np.bool_)
@@ -351,7 +351,7 @@ def _ambiguous(seq, start, sample, first, near):
     return out
 
 
-@njit(cache=True)
+@njit(nogil=True, cache=True)
 def _accept(pairs, start, sample, blocked):
     keep = np.zeros(len(pairs), dtype=np.bool_)
     inside = 0
@@ -376,7 +376,7 @@ def _accept(pairs, start, sample, blocked):
 # --- 4. layout ------------------------------------------------------------------------------
 
 
-@njit(cache=True)
+@njit(nogil=True, cache=True)
 def _layout(order, start, first, near):
     n = len(start) - 1
     piece = np.full(n, -1, dtype=np.int64)
@@ -487,13 +487,13 @@ TABLE = 1 << 16  # hash set of placements per parallel task
 TASKS = 4096  # parallel tasks over the contigs
 
 
-@njit(cache=True)
+@njit(nogil=True, cache=True)
 def _budget(eps, n):
     """Edits allowed over n compared bases."""
     return int(eps * n)
 
 
-@njit(parallel=True, cache=True)
+@njit(parallel=True, nogil=True, cache=True)
 def _seed_kmers(seq, start):
     """Up to SEEDS canonical 31-mers per contig end: code, strand, validity, position."""
     n = len(start) - 1
@@ -525,7 +525,7 @@ def _seed_kmers(seq, start):
     return key, forward, valid, pos
 
 
-@njit(cache=True)
+@njit(nogil=True, cache=True)
 def _shift(seq, a0, a1, arc, b0, b1, brc, i, j, stop_a, stop_b, step):
     """At a difference: the shift (d, side) whose next LOOK bases agree best.
 
@@ -551,7 +551,7 @@ def _shift(seq, a0, a1, arc, b0, b1, brc, i, j, stop_a, stop_b, step):
     return best_d, best_side
 
 
-@njit(cache=True)
+@njit(nogil=True, cache=True)
 def _walk(seq, start, a, b, rc, ia, ib, stop_a, stop_b, limit, hang):
     """Greedy banded alignment of a (forward) and b (strand rc) from (ia, ib).
 
@@ -583,7 +583,7 @@ def _walk(seq, start, a, b, rc, ia, ib, stop_a, stop_b, limit, hang):
     return i, j, edits
 
 
-@njit(cache=True)
+@njit(nogil=True, cache=True)
 def _scan_tolerant(q, seq, start, keys, entry, forward, pos, words, bits, min_overlap, eps, hang,
                    table, used, out, at):  # fmt: skip
     """Verified overlaps of q with the contigs whose seeds it holds; written from row `at` of
@@ -656,7 +656,7 @@ def _scan_tolerant(q, seq, start, keys, entry, forward, pos, words, bits, min_ov
     return found
 
 
-@njit(parallel=True, cache=True)
+@njit(parallel=True, nogil=True, cache=True)
 def _overlaps_of(queries, seq, start, keys, entry, forward, pos, words, bits, min_overlap, eps,
                  hang):  # fmt: skip
     """`_scan_tolerant`'s rows for every listed query contig, in parallel tasks."""
@@ -684,7 +684,7 @@ def _overlaps_of(queries, seq, start, keys, entry, forward, pos, words, bits, mi
     return out
 
 
-@njit(parallel=True, cache=True)
+@njit(parallel=True, nogil=True, cache=True)
 def _as_pairs(out, start):
     """Rows (q, t, offset, strand, ...) rewritten as (a, b, offset of b in a, ...) with a < b."""
     for k in prange(len(out)):
@@ -710,7 +710,7 @@ def _unique(rows: np.ndarray) -> np.ndarray:
     return c[np.concatenate([[True], ~near])]
 
 
-@njit(cache=True)
+@njit(nogil=True, cache=True)
 def _differ(seq, start, j, joff, jrc, f, foff, frc, li, right, n, eps, hang):
     """Do contigs j and f, placed on contig i (length li), disagree over n bases beyond its end?
 
@@ -748,7 +748,7 @@ def _differ(seq, start, j, joff, jrc, f, foff, frc, li, right, n, eps, hang):
     return False
 
 
-@njit(cache=True)
+@njit(nogil=True, cache=True)
 def _is_ambiguous_tolerant(i, right, seq, start, first, near, eps, hang):
     """Two contigs reaching more than `hang` bases over i's end differ by more than eps."""
     li = start[i + 1] - start[i]
@@ -772,7 +772,7 @@ def _is_ambiguous_tolerant(i, right, seq, start, first, near, eps, hang):
     return False
 
 
-@njit(parallel=True, cache=True)
+@njit(parallel=True, nogil=True, cache=True)
 def _ambiguous_tolerant(seq, start, first, near, eps, hang):
     n = len(start) - 1
     out = np.zeros((n, 2), dtype=np.bool_)
@@ -883,7 +883,7 @@ def tolerance(contigs: Contigs, scale: float, threads: int | None = None) -> tup
 # --- what the binner needs from the pieces ------------------------------------------------------
 
 
-@njit(cache=True)
+@njit(nogil=True, cache=True)
 def _write(seq, start, members, offset, reverse, out):
     """Lay the members' bases into `out`, the longest last so that it wins (they agree)."""
     letters = np.array([65, 67, 71, 84, 78], dtype=np.uint8)

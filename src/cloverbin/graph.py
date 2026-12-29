@@ -33,6 +33,7 @@ from __future__ import annotations
 
 import multiprocessing
 import os
+from collections.abc import Callable
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from dataclasses import dataclass
 
@@ -55,12 +56,14 @@ class LeidenRun:
 
 
 def knn(
-    x: np.ndarray, k: int, *, threads: int = 1, chunk_rows: int | None = None
-) -> tuple[np.ndarray, np.ndarray]:
+    x: np.ndarray, k: int, *, threads: int = 1, chunk_rows: int | None = None,
+    tick: Callable[[int], None] | None = None,
+) -> tuple[np.ndarray, np.ndarray]:  # fmt: skip
     """Exact k nearest neighbours by Euclidean distance, excluding each row itself.
 
     Returns (indices, squared distances), both (n, k), sorted by distance then
-    index. Distances are computed in float64 in row chunks.
+    index. Distances are computed in float64 in row chunks; `tick` is given each finished
+    chunk's number of rows, for progress.
     """
     x = np.asarray(x, dtype=np.float64)
     n = len(x)
@@ -82,6 +85,8 @@ def knn(
         order = np.lexsort((part, part_d), axis=1)
         out_idx[start:stop] = np.take_along_axis(part, order, axis=1)
         out_d[start:stop] = np.take_along_axis(part_d, order, axis=1)
+        if tick is not None:
+            tick(stop - start)
 
     if threads <= 1:
         for s in starts:
@@ -134,7 +139,7 @@ def leiden_workers(
 _STATE: dict = {}
 
 
-def _init(n, u, v, d, node_sizes, fixed, seed) -> None:
+def _init(n, u, v, d, node_sizes, fixed, seed, done=None) -> None:
     _STATE.clear()
     _STATE.update(
         n=n,
@@ -145,6 +150,7 @@ def _init(n, u, v, d, node_sizes, fixed, seed) -> None:
         node_sizes=[int(s) for s in node_sizes],
         fixed=None if fixed is None else [bool(f) for f in fixed],
         seed=seed,
+        done=done,  # shared count of finished runs, for progress
         graph=None,  # (percentile, igraph graph, kept edge distances): one at a time
     )
 
@@ -188,6 +194,9 @@ def _run(run: LeidenRun) -> np.ndarray:
         optimiser.optimise_partition(
             partition, n_iterations=-1, is_membership_fixed=_STATE["fixed"]
         )
+    if _STATE["done"] is not None:
+        with _STATE["done"].get_lock():
+            _STATE["done"].value += 1
     return np.asarray(partition.membership, dtype=np.int32)
 
 
@@ -202,25 +211,38 @@ def leiden_grid(
     seed: int = 0,
     fixed: np.ndarray | None = None,
     threads: int = 1,
+    watch: Callable[[Callable[[], int]], None] | None = None,
 ) -> np.ndarray:
-    """Run Leiden at every grid point; returns an (n_runs, n) int32 label matrix."""
+    """Run Leiden at every grid point; returns an (n_runs, n) int32 label matrix.
+
+    `watch` is given a function that tells how many runs are finished, for progress.
+    """
     if len(node_sizes) != n or (fixed is not None and len(fixed) != n):
         raise ValueError("node_sizes and fixed must have one entry per node")
     args = (n, u, v, d, node_sizes, fixed, seed)
     workers = leiden_workers(len(u), len(runs), threads)
     if workers <= 1:
+        done = [0]
+        if watch is not None:
+            watch(lambda: done[0])
         _init(*args)
-        labels = [_run(r) for r in runs]
+        labels = []
+        for r in runs:
+            labels.append(_run(r))
+            done[0] += 1
         _STATE.clear()
     else:
         # Grid points that share a percentile share a graph, so give each worker a
         # contiguous block of the (percentile-sorted) grid.
         context = multiprocessing.get_context("spawn")
+        done = context.Value("i", 0)
+        if watch is not None:
+            watch(lambda: done.value)
         with ProcessPoolExecutor(
             max_workers=workers,
             mp_context=context,
             initializer=_init,
-            initargs=args,
+            initargs=(*args, done),
         ) as pool:
             labels = list(pool.map(_run, runs, chunksize=max(1, len(runs) // (4 * workers))))
     if not labels:

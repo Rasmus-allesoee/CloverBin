@@ -44,6 +44,7 @@ from collections.abc import Sequence
 
 import numpy as np
 
+from cloverbin import progress
 from cloverbin import recruit as R
 from cloverbin.features import kmer_count_matrix
 
@@ -236,6 +237,10 @@ def decide(
         d = t_real.shape[1] + r_real.shape[1]
         return train(x_epoch, y, len(classes), d, np.random.default_rng(epoch_seed + 1))
 
+    asked = np.unique(u.samples[query])
+    st = progress.current()  # FOLDS rounds of every sample's model to calibrate, one to decide
+    st.total((FOLDS + 1) * max(1, len(asked)))
+    st.note("checking on held-out bins how sure the classifier must be")
     for f in range(FOLDS):
         keep = np.ones(len(comp.members), dtype=bool)
         keep[bins[fold == f]] = False
@@ -249,6 +254,7 @@ def decide(
         x_h = np.vstack([np.hstack([t_real[held_r], r_real[held_r]]), x_frag])
         s_h = uh.samples[rows_h]
         for s in np.unique(s_h):
+            st.advance()
             classes = np.flatnonzero((comp.sample == s) & keep)
             m = s_h == s
             if len(classes) < 2:
@@ -278,7 +284,9 @@ def decide(
         if band not in theta:
             theta[band] = theta[min(measured, key=lambda x: (abs(x - band), -x))]
     out = {}
-    for s in np.unique(u.samples[query]):
+    st.note("placing unbinned contigs")
+    for s in asked:
+        st.advance()
         classes = np.flatnonzero(comp.sample == s)
         if len(classes) < 2:
             continue

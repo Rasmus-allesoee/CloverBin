@@ -6,6 +6,18 @@
   `S2_pooled_00007`), as the benchmark scores bins (D066). Before, the co-assembly step's bins
   shared one label across samples in `bins.tsv`. Bins under 200 kb are left out, and
   `run.json`'s `bins` counts the bins written.
+- **Progress.** `cloverbin run` shows a live display on a terminal (every step, its bar, the
+  networks' training, a rough time left) and plain dated lines elsewhere; both also go to
+  `cloverbin.log` in the output folder. `--progress` chooses.
+- **Result.** It ends with a readable summary in place of the statistics' JSON, which stay in
+  `run.json`. `--json` prints a short JSON object for scripts and AI agents. Errors are one or two
+  plain lines, with the traceback in the log, and missing input files are reported at once.
+- `bin_info.tsv`: every bin's estimated quality, size and origin.
+- Bin names are the same in every output file; `selection.tsv`, `pooled-selection.tsv`
+  (`final_bins`) and `recruits.tsv` (`final_bin`) say what became of a bin or contig.
+- `run.json`: `summary`, `status`, `command` and `diagnostics` are new; `samples` counts samples
+  (depth columns moved to `depth_columns`); `binner_version` is now `cloverbin_version`.
+- `cloverbin --help` answers at once. New dependency: `rich`.
 - The repository moved to `Rasmus-allesoee/CloverBin`; the author's full name is in the
   package metadata.
 

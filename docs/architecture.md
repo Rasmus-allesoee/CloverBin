@@ -119,13 +119,24 @@ Two methods exist (`cloverbin.pipeline`, chosen by the config's `method`):
 - **Bins are per sample (D066).** With a sample separator, `bins.tsv` names every bin by its
   sample (`<sample>_<bin>`, `cloverbin.multisplit.bins_by_sample`): a pooled bin's part in
   each sample is its own bin, and parts under `min_bin_bp` are left out, exactly as the
-  harness scores bins. `selection.tsv`, `pooled.tsv` and the other diagnostics keep the labels
-  from before this split. `run.json`'s `bins` counts the bins written.
-- **Bin FASTA files:** `cloverbin run` (the CLI, not `pipeline.run`) also writes one FASTA
-  per bin under `bins/`, the label made file-safe (`cloverbin.io.bin_file_name`); with
+  harness scores bins. The diagnostic files use the same names (D067); their bins from before
+  the co-assembly join say what they became (`final_bins`). `run.json`'s `bins` counts the
+  bins written.
+- **Bin table:** `bin_info.tsv` (`cloverbin.summary`), one row per bin of `bins.tsv`, best first:
+  tier (the benchmark's NC and MQ limits), completeness and contamination by our marker panel
+  (summed over the bin's contigs of at least `min_contig_length`; a rebuilt bin has the
+  estimate it was chosen by), size, contigs, N50, origin (`sample` or `co-assembly`),
+  recruited contigs, whether it was reassembled, and its FASTA file. An estimate for users:
+  benchmark numbers come from the harness only.
+- **Bin FASTA files:** `cloverbin run` (`pipeline.run` with `fastas=True`; the harness leaves it
+  off) also writes one FASTA per bin under `bins/`, the label made file-safe (`cloverbin.io.bin_file_name`); with
   reassembly the rebuilt contigs come from `reassembled.fna`. `--no-fasta` skips them.
-- **`run.json`:** written next to `bins.tsv`. It holds the full config, the
-  config digest, the binner version, input SHA-256s and separator, counts,
+- **`run.json`:** written next to `bins.tsv`, last, so it exists only for a finished run
+  (`status: complete`). It holds a `summary` (what the terminal and `--json` show), the command,
+  `diagnostics` (each diagnostic file and what it holds), the full config, the
+  config digest, the version (`cloverbin_version`; `binner_version` up to 1.0.0), input
+  SHA-256s and separator, counts (`samples` counts read samples, `depth_columns` the depth
+  table's columns: two per sample with the per-assembly EM),
   stage timings and, for `v0`, peak memory per stage (`peak_memory_mb`: the
   main process, and its largest finished child such as a Leiden worker) and
   per-sample and per-graph counts (`multisplit`). On Linux a child's peak
@@ -190,7 +201,7 @@ Two methods exist (`cloverbin.pipeline`, chosen by the config's `method`):
   report the bins before it.
 - **Declared references:** files the binner may read that are not inputs, such
   as marker HMMs. They live in a refs folder: `cloverbin run --refs`, or
-  `$BINNER_REFS`, or for the harness `<data root>/refs`. Each is checked
+  `$CLOVERBIN_REFS`, or for the harness `<data root>/refs`. Each is checked
   against the SHA-256 in its `cloverbin.markers.Panel`, and none is committed.
   `binbench refs` installs SemiBin2's `marker.hmm` from the `semibin2`
   environment.
@@ -218,9 +229,11 @@ Two methods exist (`cloverbin.pipeline`, chosen by the config's `method`):
     E051 (`samples`, `sample_names`).
   - `selection.tsv`: one row per bin, giving its source candidate, whether it
     was trimmed, contig count, size, N50, marker completeness and
-    contamination, and its DAS Tool score.
-  - `recruits.tsv` (with recruitment on): `contig_id`, `bin_id` and `how`
-    (`fused` or `recruited`) for every contig recruitment added. `bins.tsv`
+    contamination, its DAS Tool score, and `final_bins`, the bins of `bins.tsv`
+    it became (empty: replaced or dropped; several after a taxonomy split).
+  - `recruits.tsv` (with recruitment on): `contig_id`, `bin_id`, `how`
+    (`fused` or `recruited`) and `final_bin` (the contig's bin in `bins.tsv`, or with
+    reassembly in `bins-assembled.tsv`) for every contig recruitment added. `bins.tsv`
     already holds them; this file says which bins' contigs came from
     recruitment. `run.json`'s `stats.recruit` holds the fitted noise model,
     the calibrated margins (or the learned recruiter's thresholds) per length
@@ -232,6 +245,18 @@ Two methods exist (`cloverbin.pipeline`, chosen by the config's `method`):
     and sample: contigs, bp and the per-sample bins it replaced there.
     `run.json`'s `stats.pooled` holds the linking counts and the pass's own
     statistics.
+
+**Progress and results (D067):**
+- The pipeline never prints. It reports to `cloverbin.progress`, which does nothing unless the
+  CLI has started a `Reporter`; reporting never changes a result (a test checks it).
+- `cloverbin.progress` holds the steps, their weights and the plain lines; `cloverbin.screen`
+  draws the live display and the summary with rich. Progress goes to stderr and
+  `cloverbin.log`, the result to stdout. While the live display runs, file descriptor 2 is the
+  log file, so that no library can write through the picture.
+- Worker processes report through shared memory: the encoder's share done and loss per
+  training, and the number of finished Leiden runs.
+- A new stage: add it to `progress.STEPS` with its typical share of the time and to
+  `Config.steps`, then open it with `progress.stage` or `progress.begin`.
 
 **Conventions:**
 - One `--threads` setting covers every stage: gene calls, kNN and Leiden

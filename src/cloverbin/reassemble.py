@@ -56,6 +56,8 @@ from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
 
+from cloverbin import progress
+
 NM_ABOVE_FLOOR = 5
 NM_KEEP = 15  # pairs are written up to this NM; the floor's cut-off is applied after
 MIN_PAIRS = 2000
@@ -330,6 +332,8 @@ def reassemble_bins(
             out[g] = (q.completeness, q.contamination, s, _n50([len(sequences[c]) for c in cs]))
         return out
 
+    st = progress.current()  # out of 100: mapping 8, assembly 85, scoring 7
+    st.total(100)
     t0 = time.perf_counter()
     before = score({u: units[u] for u in eligible}, seqs)
     rated = [u for u in eligible if before[u][0] >= params.min_completeness]
@@ -348,6 +352,7 @@ def reassemble_bins(
     workers = max(1, threads)  # one thread per SPAdes job: small read sets scale poorly
     jobs = []
     for si, sample in enumerate(sorted(by_sample)):  # map and thin each sample's reads first
+        st.note(f"mapping reads of sample {si + 1} of {len(by_sample)}, {sample}")
         sample_units = by_sample[sample]
         sample_work = work / f"s{si}"
         unit_of = {c: u for u in sample_units for c in units[u]}
@@ -372,11 +377,15 @@ def reassemble_bins(
         shutil.rmtree(sample_work / "pairs", ignore_errors=True)
         refs[sample].unlink(missing_ok=True)
         seconds_map += time.perf_counter() - t0
+        st.advance(8 / len(by_sample))
         stats["samples"][sample] = {"noise_floor_nm": floor, "units": len(sample_units),
                                     "assembled": assembled}  # fmt: skip
     # One pool over every sample's bins, largest read set first: a single tail, not one per sample.
     jobs.sort(key=lambda job: -job[1].stat().st_size)
     t0 = time.perf_counter()
+    weight = {u: r.stat().st_size for u, r, _ in jobs}
+    whole = sum(weight.values()) or 1
+    st.note(f"SPAdes, 0 of {progress.count(len(jobs), 'bin')} rebuilt")
 
     def timed(r: Path, w: Path) -> tuple[list[str], float]:
         t = time.perf_counter()
@@ -389,6 +398,8 @@ def reassemble_bins(
             rebuilt[u], seconds = future.result()
             stats["bins"][f"{u[0]}|{u[1]}"]["seconds"] = round(seconds, 1)  # per-bin cost
             r.unlink(missing_ok=True)
+            st.advance(85 * weight[u] / whole)
+            st.note(f"SPAdes, {len(rebuilt)} of {progress.count(len(jobs), 'bin')} rebuilt")
     seconds_asm += time.perf_counter() - t0
     for si in range(len(by_sample)):
         shutil.rmtree(work / f"s{si}", ignore_errors=True)

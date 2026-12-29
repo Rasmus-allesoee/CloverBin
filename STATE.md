@@ -56,6 +56,13 @@ workflow (`.github/workflows/release.yml`, trusted publishing).
   `<sample>_<bin>` (parts under 200 kb left out), so `bins.tsv`, the FASTA files and
   `run.json`'s `bins` agree with what the harness scored; the README says each bin holds one
   sample's contigs. Scores do not change (the harness already split bins this way).
+- *Also unreleased, for 1.0.1 (D067):* `cloverbin run` has a live progress display, a final
+  summary, `--json`, `cloverbin.log` and `bin_info.tsv`; bin names agree in every file; `samples`
+  counts samples; `binner_version` is `cloverbin_version`. Bins are byte-identical to before on
+  the mock data (`scratch/mock`, local: two simulated samples, made by `make_mock.py`). **The
+  1.0.1 Bioconda recipe needs `rich` as a run requirement.** strobealign 0.20.0 crashes with `-U`
+  and `-N` on a pair without any alignment record (seen only on simulated reads whose fragments
+  all had one length); dropping `-U` avoids it.
 - *Author:* Rasmus Allesøe Nielsen, in CITATION.cff (family name "Allesøe Nielsen"), LICENSE and
   pyproject.toml since 2026-12-29. PyPI 1.0.0 still says "Rasmus" (a published version's
   metadata cannot change); it shows the full name from the next release.

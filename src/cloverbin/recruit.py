@@ -70,6 +70,7 @@ from dataclasses import dataclass
 import numpy as np
 from scipy import sparse, stats
 
+from cloverbin import progress
 from cloverbin.features import kmer_count_matrix
 
 READ_LENGTH = 150.0
@@ -628,6 +629,7 @@ def recruit(
     """Fuse and recruit (module docstring). Rows >= n_eligible are below v0's floor."""
     p = params or RecruitParams()
     t0 = time.perf_counter()
+    progress.current().note("comparing contigs and bins by composition and depth")
     n = len(lengths)
     bin_of = np.full(n, -1, dtype=np.int64)
     for b, m in enumerate(bins):

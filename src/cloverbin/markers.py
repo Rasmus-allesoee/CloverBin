@@ -43,6 +43,8 @@ import pyhmmer
 import pyrodigal
 from scipy import sparse
 
+from cloverbin import progress
+
 CACHE_SCHEMA = 1
 
 
@@ -154,14 +156,20 @@ def _sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-def load_panel(panel: Panel, path: str | Path) -> LoadedPanel:
-    """Read and check the panel's HMM file (checksum, trusted cutoffs, family count)."""
+def require(panel: Panel, path: str | Path) -> Path:
+    """The panel's HMM file, or FileNotFoundError with the command that downloads it."""
     path = Path(path)
     if not path.exists():
         raise FileNotFoundError(
             f"{path} is missing: run `cloverbin refs --refs {path.parent}` to download marker "
             f"panel {panel.name!r}"
         )
+    return path
+
+
+def load_panel(panel: Panel, path: str | Path) -> LoadedPanel:
+    """Read and check the panel's HMM file (checksum, trusted cutoffs, family count)."""
+    path = require(panel, path)
     actual = _sha256(path)
     if actual != panel.sha256:
         raise ValueError(f"{path}: SHA-256 {actual} does not match panel {panel.name!r}")
@@ -245,9 +253,13 @@ def _cache_key(
 def _call_genes(seqs: Sequence[str], threads: int) -> list[list[str]]:
     """Proteins (without stop) of every gene pyrodigal finds, per contig."""
     finder = pyrodigal.GeneFinder(meta=True)
+    st = progress.current()
+    st.total(sum(len(s) for s in seqs))
 
     def one(seq: str) -> list[str]:
-        return [g.translate(include_stop=False) for g in finder.find_genes(seq)]
+        proteins = [g.translate(include_stop=False) for g in finder.find_genes(seq)]
+        st.advance(len(seq))
+        return proteins
 
     if threads <= 1:
         return [one(s) for s in seqs]
@@ -269,9 +281,12 @@ def _search(
     families_of_gene: dict[str, set[int]] = defaultdict(set)
     if sequences:
         block = pyhmmer.easel.DigitalSequenceBlock(alphabet, sequences)
+        st = progress.current()
+        st.total(len(loaded.hmms))
         for hits in pyhmmer.hmmer.hmmsearch(
             loaded.hmms, block, cpus=max(threads, 1), bit_cutoffs="trusted"
         ):
+            st.advance()
             family = loaded.family_of[hits.query.name]
             for hit in hits.included:
                 best = max(
@@ -347,12 +362,21 @@ def find_markers(
     if cached is not None:
         contig, family = cached
         stats["cache"] = "hit"
+        for key_ in ("genes", "markers"):
+            with progress.stage(key_) as st:
+                st.skip()
+                st.done("reused from the cache")
     else:
         t0 = time.perf_counter()
-        proteins = _call_genes(seqs, threads)
+        with progress.stage("genes") as st:
+            proteins = _call_genes(seqs, threads)
+            st.done(progress.count(sum(len(p) for p in proteins), "gene"))
         stats["seconds_genes"] = round(time.perf_counter() - t0, 2)
         t0 = time.perf_counter()
-        contig, family, search_stats = _search(proteins, loaded, min_hmm_coverage, threads)
+        with progress.stage("markers") as st:
+            contig, family, search_stats = _search(proteins, loaded, min_hmm_coverage, threads)
+            st.done(f"{progress.count(len(contig), 'marker gene')} on "
+                    f"{progress.count(len(np.unique(contig)), 'contig')}")  # fmt: skip
         stats["seconds_search"] = round(time.perf_counter() - t0, 2)
         stats.update(search_stats)
         if path is not None:

@@ -91,16 +91,18 @@ import resource
 import shutil
 import sys
 import time
+from collections import defaultdict
 from dataclasses import dataclass, field, fields, replace
+from datetime import datetime
 from pathlib import Path
 
 import numpy as np
 import yaml
 
-from cloverbin import __version__
+from cloverbin import __version__, progress
 from cloverbin.cluster import hdbscan_bins, standardize
 from cloverbin.features import abundance_features, kmer_frequencies
-from cloverbin.io import DepthTable, read_depth, read_fasta, write_bins
+from cloverbin.io import DepthTable, read_depth, read_fasta, write_bin_fastas, write_bins
 
 COMMON_KEYS = ("method", "min_contig_length", "kmer_k", "kmer_pseudocount", "min_bin_bp")
 RECRUIT_KEYS = (
@@ -140,6 +142,8 @@ def _kmer_list(text) -> tuple[int, ...]:
         return tuple(int(k) for k in text.split(","))
     except ValueError:
         raise ValueError("reassemble_kmers must be 'auto' or comma-separated integers") from None
+
+
 POOLED_MODES = ("off", "joint")
 FEATURE_MODES = ("v0", "file", "encoder")  # E071: v0's own, a file's; E072: cloverbin.encoder
 ENCODER_KEYS = (
@@ -397,6 +401,25 @@ class Config:
             self.taxonomy_candidates or self.taxonomy_split != "off" or self.taxonomy_recruit
         )
 
+    def splits_samples(self, separator: str | None) -> bool:
+        """Whether every bin is one sample's, named `<sample>_<bin>` (D066)."""
+        return self.method == "v0" and bool(separator) and self.multisplit != "off"
+
+    def steps(self, separator: str | None) -> dict[str, float]:
+        """The run's steps in order, with their typical shares of the time (cloverbin.progress)."""
+        if self.method == "baseline-hdbscan":
+            keys = ["read", "profile", "cluster", "write"]
+        else:
+            features = "features" if self.features == "encoder" else "profile"
+            keys = ["read", "genes", "markers", features, "cluster", "select"]
+            keys += ["recruit"] if self.recruit != "off" else []
+            keys += ["link", "pooled"] if self.pooled != "off" and separator else []
+            if self.taxonomy_split != "off" or self.taxonomy_recruit:
+                keys.append("taxonomy")
+            keys += ["reassemble"] if self.reassemble != "off" else []
+            keys.append("write")
+        return {k: progress.WEIGHTS[k] for k in keys}
+
     def leiden_runs(self):
         from cloverbin.graph import LeidenRun
 
@@ -511,35 +534,50 @@ class RunResult:
     binning: dict[str, str]
     stats: dict
     artifacts: dict = field(default_factory=dict)
+    summary: dict = field(default_factory=dict)  # `run` only (cloverbin.summary)
 
 
-def _read_contigs(contigs_path, min_length: int):
-    ids, seqs, total, total_bp = [], [], 0, 0
+def _read_contigs(contigs_path, min_length: int, separator: str | None = None):
+    """Ids and sequences of contigs of at least `min_length`; the count and bp per sample of all."""
+    ids, seqs, total, sample_bp = [], [], 0, defaultdict(int)
+    st = progress.current()
+    if Path(contigs_path).suffix != ".gz":
+        st.total(Path(contigs_path).stat().st_size)
     for name, seq in read_fasta(contigs_path):
         total += 1
-        total_bp += len(seq)
+        sample_bp[name.split(separator, 1)[0] if separator else ""] += len(seq)
+        st.advance(len(name) + len(seq) + 3)
         if len(seq) >= min_length:
             ids.append(name)
             seqs.append(seq)
-    return ids, seqs, total, total_bp
+    return ids, seqs, total, dict(sample_bp)
+
+
+def _read_samples(columns) -> int:
+    """The number of samples whose reads a depth table holds (each may have an EM column too)."""
+    return sum(not name.endswith("_asm_em") for name in columns)
 
 
 def _floor(ids, seqs, lengths, depth_path, config: Config, timings: dict):
     t0 = time.perf_counter()
+    st = progress.begin("profile")
     comp = np.log(kmer_frequencies(seqs, config.kmer_k, config.kmer_pseudocount))
     blocks = [standardize(comp)]
-    n_samples = 0
+    depth_samples: list[str] = []
     if depth_path is not None and ids:
         depth = read_depth(depth_path)
-        n_samples = len(depth.samples)
+        depth_samples = depth.samples
         abun = abundance_features(depth.rows(ids), config.abundance_transform)
         blocks.append(standardize(abun) * config.abundance_weight)
     features = np.hstack(blocks) if ids else np.zeros((0, 1))
     timings["features"] = time.perf_counter() - t0
+    st.end("composition and depth of every contig")
 
     t0 = time.perf_counter()
+    st = progress.begin("cluster")
     labels = hdbscan_bins(features, config.min_cluster_size)
     timings["cluster"] = time.perf_counter() - t0
+    st.end(progress.count(len(np.unique(labels[labels >= 0])), "cluster"))
 
     binning: dict[str, str] = {}
     kept = [
@@ -550,7 +588,8 @@ def _floor(ids, seqs, lengths, depth_path, config: Config, timings: dict):
     for new, lab in enumerate(sorted(kept, key=lambda lab: -lengths[labels == lab].sum()), start=1):
         for i in np.flatnonzero(labels == lab):
             binning[ids[i]] = f"bin_{new:05d}"
-    return binning, {"samples": n_samples, "bins": len(kept)}, {}
+    counts = {"samples": _read_samples(depth_samples), "depth_columns": len(depth_samples)}
+    return binning, counts | {"bins": len(kept)}, {}
 
 
 def _depth_table(source) -> DepthTable:
@@ -716,8 +755,12 @@ def _v0(
     memory["markers"] = _peak_mb()
 
     t0 = time.perf_counter()
+    st = progress.begin("features" if config.features == "encoder" else "profile")
+    st.note("reading the depth tables")
     depth = _depth_table(depth_path)
-    stats["samples"] = len(depth.samples)
+    stats["samples"] = _read_samples(depth.samples)
+    stats["depth_columns"] = len(depth.samples)
+    learned = "composition and depth of every contig"
     embedding = None
     n_members = 1
     if config.features == "file":
@@ -729,18 +772,29 @@ def _v0(
         from cloverbin.encoder import embed, read_split_depth
 
         h1, h2, read_samples = read_split_depth(split_depth_path, ids)
+        st.note("")
         x, enc_stats = embed(
-            seqs, h1, h2, samples, sample_names, config.encoder_params(), threads=threads,
-            cache_dir=cache_dir, depth_names=read_samples,
+            seqs,
+            h1,
+            h2,
+            samples,
+            sample_names,
+            config.encoder_params(),
+            threads=threads,
+            cache_dir=cache_dir,
+            depth_names=read_samples,
         )
         del h1, h2
         embedding = x
         n_members = config.encoder_members
         stats["features"] = {"source": "encoder", "read_samples": read_samples, **enc_stats}
+        learned = (f"{progress.count(len(enc_stats['trainings']), 'network')} trained on "
+                   f"{progress.count(n, 'contig')}")  # fmt: skip
     else:
         x = v0_features(seqs, depth.rows(ids), config)
     del depth
     timings["features"] = time.perf_counter() - t0
+    st.end(learned)
     memory["features"] = _peak_mb()
 
     # Graphs: one per sample (split-and-cluster, and `off` with its single sample). An
@@ -756,8 +810,14 @@ def _v0(
     timings["knn"] = timings["leiden"] = 0.0
     parts, edges, seed_sets, graphs = [], [], [], []
     scale = np.zeros(n)  # each contig's sample median kNN distance (the misfit tie-break)
-    for idx in graph_sets:
+    # Progress, in contigs x Leiden runs; a kNN graph takes about as long as a quarter of a grid.
+    st = progress.begin("cluster")
+    st.total(1.25 * len(grid) * len(blocks) * sum(len(i) for i in graph_sets if len(i) >= 2))
+    for s, idx in enumerate(graph_sets):
         m = len(idx)
+        if len(graph_sets) > 1:
+            st.note(f"sample {s + 1} of {len(graph_sets)}, {sample_names[s]}: "
+                    f"{progress.count(m, 'contig')}")  # fmt: skip
         seeds = table.seed_contigs(within=idx)
         seed_sets.append(seeds)
         entry = {"contigs": int(m), "edges": 0}
@@ -768,7 +828,10 @@ def _v0(
                 continue
             t0 = time.perf_counter()
             xs = xb if m == n else xb[idx]
-            lu, lv, ld = knn_edges(*knn(xs, min(config.knn_k, m - 1), threads=threads))
+            lu, lv, ld = knn_edges(*knn(
+                xs, min(config.knn_k, m - 1), threads=threads,
+                tick=lambda rows: st.advance(0.25 * len(grid) * rows),
+            ))  # fmt: skip
             del xs
             entry["knn_seconds"] = round(entry.get("knn_seconds", 0) + time.perf_counter() - t0, 3)
             timings["knn"] += time.perf_counter() - t0
@@ -779,10 +842,20 @@ def _v0(
                 fixed[np.searchsorted(idx, seeds)] = True
             member_labels.append(
                 leiden_grid(
-                    m, lu, lv, ld, lengths[idx], grid, seed=config.seed, fixed=fixed,
+                    m,
+                    lu,
+                    lv,
+                    ld,
+                    lengths[idx],
+                    grid,
+                    seed=config.seed,
+                    fixed=fixed,
                     threads=threads,
+                    watch=lambda runs_done, m=m: st.watch(lambda: runs_done() * m),
                 )  # fmt: skip
             )
+            st.watch(None)
+            st.advance(m * len(grid))
             seconds = time.perf_counter() - t0
             entry["leiden_seconds"] = round(entry.get("leiden_seconds", 0) + seconds, 3)
             entry["leiden_workers"] = leiden_workers(len(lu), len(grid), threads)
@@ -807,7 +880,11 @@ def _v0(
     del edges
     if n >= 2:
         stats["graph_edges"] = int(len(u))
+    clusters_per_run = [int(len(np.unique(r))) for r in labels]
+    st.end(f"{progress.count(sum(clusters_per_run), 'cluster')} from "
+           f"{progress.count(len(runs), 'grouping')}")  # fmt: skip
 
+    st = progress.begin("select")
     pool = candidate_pool(labels, has_marker, lengths, config.singleton_min_bp)
     extra: list[tuple[str, np.ndarray]] = []
     if config.long_groups_min_bp and n >= 2:
@@ -839,9 +916,14 @@ def _v0(
     selected = []
     stats["selection"] = {}
     per_sample = []
+    st.total(len(pool))
     for s, part in enumerate(pool_by_sample(pool, samples, len(sample_names))):
+        if len(sample_names) > 1:
+            st.note(f"sample {s + 1} of {len(sample_names)}, {sample_names[s]}: "
+                    f"{progress.count(len(part), 'candidate')}")  # fmt: skip
         chosen, part_stats = dastool(part, counts, lengths, config.dastool_params(), tie=misfit)
         selected += chosen
+        st.advance(len(part))
         for key, value in part_stats.items():
             stats["selection"][key] = stats["selection"].get(key, 0) + value
         members = samples == s
@@ -865,6 +947,7 @@ def _v0(
         for i in s.contigs:
             binning[ids[i]] = bin_id
         rows.append((bin_id, s))
+    st.end(f"{progress.count(len(kept), 'bin')} from {progress.count(len(pool), 'candidate')}")
     recruits = []
     if config.recruit != "off":
         from scipy import sparse
@@ -872,6 +955,7 @@ def _v0(
         from cloverbin.recruit import recruit
 
         t0 = time.perf_counter()
+        st = progress.begin("recruit")
         all_ids = list(ids) + list(short_ids)
         table = _depth_table(depth_path)
         depth_all = table.rows(all_ids)
@@ -890,11 +974,13 @@ def _v0(
         stats["recruit"] = result.stats
         timings["recruit"] = time.perf_counter() - t0
         memory["recruit"] = _peak_mb()
+        gained = sum(int(lengths_all[row]) for row in result.bin_of)
+        st.end(f"{progress.count(len(recruits), 'contig')} added, {progress.bases(gained)}")
     seeds = np.sort(np.concatenate(seed_sets)) if seed_sets else np.zeros(0, dtype=np.int64)
     stats.update(
         seeds=int(len(seeds)),
         leiden_runs=len(runs),
-        clusters_per_run=[int(len(np.unique(r))) for r in labels],
+        clusters_per_run=clusters_per_run,
         bins=len(kept),
         multisplit={
             "mode": config.multisplit,
@@ -914,13 +1000,19 @@ def _v0(
         "samples": samples,
         "sample_names": sample_names,
         "recruits": recruits,
+        "marker_counts": counts,
     }
     if embedding is not None:
         artifacts["embedding"] = embedding
         artifacts["members"] = n_members
     if config.taxonomy_recruit:  # E076: T-rec reads the features and markers after the split
-        artifacts.update(features=kept_x, members=n_members, marker_counts=counts)
+        artifacts.update(features=kept_x, members=n_members)
     return binning, stats, artifacts
+
+
+# The phases of the pooled pass and their typical shares of its time (E078's runs).
+POOLED_WEIGHTS = {"genes": 2, "markers": 3, "profile": 1, "cluster": 6, "select": 0.3,
+                  "recruit": 2.5}  # fmt: skip
 
 
 def _pooled(contigs_path, depth_path, binning, selection, config: Config, timings: dict, *,
@@ -935,14 +1027,26 @@ def _pooled(contigs_path, depth_path, binning, selection, config: Config, timing
     from cloverbin.pooled import join
 
     t0 = time.perf_counter()
+    st = progress.begin("link")
+    st.total(4)
+    st.note("reading every contig")
     contigs = link.read_contigs(contigs_path, separator)
+    st.advance()
+    st.note("measuring how much the same genome differs between samples")
     eps, calibration = link.tolerance(contigs, config.pooled_tolerance, threads=threads)
+    st.advance()
+    st.note("joining overlapping contigs")
     pieces = link.link(contigs, config.pooled_min_overlap, threads=threads, eps=eps)
     chosen = np.flatnonzero(pieces.span >= config.read_floor())
     stats = {"link": pieces.stats, "pieces_read": len(chosen)}
     if calibration:
         stats["calibration"] = calibration
     timings["pooled_link"] = time.perf_counter() - t0
+    parts = np.bincount(pieces.piece)
+    st.end(f"{progress.count(int(parts[parts > 1].sum()), 'contig')} joined into "
+           f"{progress.count(int((parts > 1).sum()), 'longer piece')}")  # fmt: skip
+    st = progress.begin("pooled")
+    st.phases(POOLED_WEIGHTS)
 
     t0 = time.perf_counter()
     table = read_depth(depth_path)
@@ -1024,10 +1128,16 @@ def _pooled(contigs_path, depth_path, binning, selection, config: Config, timing
     }
     timings["pooled_join"] = time.perf_counter() - t0
     used = {contigs.names[i]: int(length[i]) for i in np.flatnonzero((kept >= 0) | (taken >= 0))}
+    st.end(f"{progress.count(stats['versions_new'], 'new bin')}, "
+           f"{progress.count(stats['versions_replacing'], 'improved bin')}")  # fmt: skip
+    extra_pieces = {int(piece[1:]) for piece, _, _ in artifacts["recruits"]}
+    recruited = [contigs.names[i] for i in np.flatnonzero(taken >= 0)
+                 if int(pieces.piece[i]) in extra_pieces]  # fmt: skip
     rows = [(pooled_names[a.pooled], sample_names[a.sample], a.contigs, a.bp,
              ",".join(own_names[b] for b in a.replaced)) for a in added]  # fmt: skip
     named = [(pooled_names[i], s) for i, (_, s) in enumerate(artifacts["selection"])]
-    return joined, used, stats, {"pooled": rows, "pooled_selection": named}
+    return joined, used, stats, {"pooled": rows, "pooled_selection": named,
+                                 "pooled_recruits": recruited}  # fmt: skip
 
 
 def bin_contigs(
@@ -1073,7 +1183,12 @@ def bin_contigs(
         )
     timings: dict[str, float] = {}
     t0 = time.perf_counter()
-    ids, seqs, total, total_bp = _read_contigs(contigs_path, config.read_floor())
+    st = progress.begin("read")
+    by_sample = config.splits_samples(separator)
+    ids, seqs, total, sample_bp = _read_contigs(
+        contigs_path, config.read_floor(), separator if by_sample else None
+    )
+    total_bp = sum(sample_bp.values())
     short_ids, short_seqs = [], []
     if config.read_floor() < config.min_contig_length:  # contigs read only to recruit them
         keep = [len(x) >= config.min_contig_length for x in seqs]
@@ -1083,6 +1198,9 @@ def bin_contigs(
         seqs = [x for x, k in zip(seqs, keep, strict=True) if k]
     lengths = np.array([len(s) for s in seqs], dtype=np.int64)
     timings["read"] = time.perf_counter() - t0
+    size = f"{progress.count(total, 'contig')} · {progress.bases(total_bp)}"
+    progress.facts(f"{progress.count(len(sample_bp), 'sample')} · {size}")
+    st.end(f"{size}, {len(ids):,} of at least {config.min_contig_length / 1000:g} kb")
     if config.method == "baseline-hdbscan":
         if taxonomy_path is not None:
             raise ValueError("method baseline-hdbscan takes no taxa file")
@@ -1115,12 +1233,15 @@ def bin_contigs(
             taxonomy_path=taxonomy_path,
         )  # fmt: skip
         artifacts.update(pooled_artifacts)
+    refined: list[str] = []
+    refining = config.method == "v0" and (config.taxonomy_split != "off" or config.taxonomy_recruit)
+    if refining:
+        st = progress.begin("taxonomy")
     if config.method == "v0" and config.taxonomy_split != "off":
         from cloverbin.taxonomy import read_taxa, split_bins
 
         t0 = time.perf_counter()
         names = list(binning)
-        by_sample = separator is not None and config.multisplit != "off"
         binning, method_stats["taxonomy_split"] = split_bins(
             names,
             [binning[c] for c in names],
@@ -1131,6 +1252,8 @@ def bin_contigs(
             tag=config.taxonomy_split[0],
         )
         timings["taxonomy_split"] = time.perf_counter() - t0
+        mixed = method_stats["taxonomy_split"]["mixed"]
+        refined.append(f"{progress.count(mixed, 'mixed bin')} split")
     if config.method == "v0" and config.taxonomy_recruit:
         from cloverbin.taxonomy import read_taxa
         from cloverbin.taxrecruit import own_sample_depth, recruit_by_label
@@ -1145,18 +1268,21 @@ def bin_contigs(
             recruit_by_label(
                 binning, list(ids), lengths, artifacts["samples"], artifacts.pop("features"),
                 artifacts["members"], read_taxa(taxonomy_path, ids, "species"),
-                artifacts.pop("marker_counts"), own, contigs_path, threads=threads,
+                artifacts["marker_counts"], own, contigs_path, threads=threads,
             )
         )  # fmt: skip
         # The pooled pass's length map covers only the contigs it joined; add the recruits.
         added = {c for c, _ in artifacts["taxonomy_recruits"]}
         length_of.update((c, n) for c, n in zip(ids, lengths.tolist(), strict=True) if c in added)
         timings["taxonomy_recruit"] = time.perf_counter() - t0
-    if config.method == "v0" and separator is not None and config.multisplit != "off":
+        refined.append(f"{progress.count(len(added), 'contig')} added by species")
+    if refining:
+        st.end(", ".join(refined))
+    if by_sample:
         from cloverbin.multisplit import bins_by_sample
 
         binning = bins_by_sample(binning, separator, length_of, config.min_bin_bp)  # D066
-    artifacts.update(ids=ids, lengths=lengths)
+    artifacts.update(ids=ids, lengths=lengths, length_of=length_of, sample_bp=sample_bp)
     stats = {
         "contigs_total": total,
         "bp_total": total_bp,
@@ -1172,36 +1298,88 @@ def bin_contigs(
     return RunResult(binning, stats, artifacts)
 
 
-def _write_selection(path: Path, selection) -> None:
+class _Names:
+    """The diagnostic files' bin names, made to match `bins.tsv` (D067).
+
+    Inside the pipeline a bin is `bin_00001` or `pooled_00001`; with sample names, `bins.tsv`
+    calls it `S1_bin_00001`, and the taxonomy split may divide it (`S1_bin_00001~g7`).
+    """
+
+    def __init__(self, binning: dict[str, str], separator: str | None):
+        self.binning, self.separator = binning, separator
+        self.final: dict[str, set[str]] = defaultdict(set)  # name in the pipeline -> in bins.tsv
+        for contig, label in binning.items():
+            self.final[self.inner(contig, label)].add(label)
+
+    def sample(self, contig: str) -> str:
+        return contig.split(self.separator, 1)[0] if self.separator else ""
+
+    def inner(self, contig: str, label: str) -> str:
+        """A final label's name in the pipeline."""
+        start = len(self.sample(contig)) + 1 if self.separator else 0
+        return label[start:].split("~", 1)[0]
+
+    def outer(self, sample: str, name: str) -> str:
+        return f"{sample}_{name}" if self.separator else name
+
+    def written(self, name: str, sample: str | None = None) -> str:
+        """The bins of `bins.tsv` that a pipeline bin became (in one sample), comma-separated."""
+        start = self.outer(sample, name) if sample is not None else ""
+        return ",".join(sorted(b for b in self.final.get(name, ()) if b.startswith(start)))
+
+    def kept(self, contig: str, name: str) -> bool:
+        """Whether the contig ended in the bin the pipeline called `name`."""
+        label = self.binning.get(contig)
+        return label is not None and self.inner(contig, label) == name
+
+
+def _write_selection(path: Path, rows) -> None:
+    """`rows`: (bin name, selected bin, the names it has in bins.tsv)."""
     with open(path, "w") as fh:
         fh.write(
-            "bin_id\tsource\ttrimmed\tcontigs\tsize\tn50\tcompleteness\tcontamination\tscore\n"
+            "bin_id\tsource\ttrimmed\tcontigs\tsize\tn50\tcompleteness\tcontamination\tscore"
+            "\tfinal_bins\n"
         )
-        for bin_id, s in selection:
+        for bin_id, s, final in rows:
             fh.write(
                 f"{bin_id}\t{s.name}\t{int(s.trimmed)}\t{len(s.contigs)}\t{s.size}\t{s.n50}\t"
-                f"{s.quality.completeness:.2f}\t{s.quality.contamination:.2f}\t{s.score:.4f}\n"
+                f"{s.quality.completeness:.2f}\t{s.quality.contamination:.2f}\t{s.score:.4f}"
+                f"\t{final}\n"
             )
 
 
-def _write_v0_artifacts(out: Path, artifacts: dict) -> None:
+def _write_v0_artifacts(out: Path, artifacts: dict, names: _Names) -> dict[str, str]:
+    """Write the diagnostic files; returns {file name: what it holds}."""
+    files = {
+        "selection.tsv": "the bins chosen per sample before the co-assembly step, their "
+                         "marker quality, and what became of them (final_bins)",
+        "candidates.npz": "every clustering and candidate bin (cloverbin.pipeline.load_pool)",
+    }  # fmt: skip
     if "pooled" in artifacts:
+        files["pooled.tsv"] = "bins the co-assembly step added, and the bins they replaced"
+        files["pooled-selection.tsv"] = "the co-assembly step's bins over all samples"
         with open(out / "pooled.tsv", "w") as fh:
             fh.write("bin_id\tsample\tcontigs\tbp\treplaces\n")
-            for row in artifacts["pooled"]:
-                fh.write("\t".join(str(x) for x in row) + "\n")
-        _write_selection(out / "pooled-selection.tsv", artifacts["pooled_selection"])
+            for name, sample, contigs, bp, replaced in artifacts["pooled"]:
+                old = ",".join(names.outer(sample, b) for b in replaced.split(",") if b)
+                fh.write(f"{names.outer(sample, name)}\t{sample}\t{contigs}\t{bp}\t{old}\n")
+        pooled = [(b, s, names.written(b)) for b, s in artifacts["pooled_selection"]]
+        _write_selection(out / "pooled-selection.tsv", pooled)
     if artifacts.get("recruits"):
+        files["recruits.tsv"] = "contigs recruited per sample, and where they ended (final_bin)"
         with open(out / "recruits.tsv", "w") as fh:
-            fh.write("contig_id\tbin_id\thow\n")
-            for contig, bin_id, how in artifacts["recruits"]:
-                fh.write(f"{contig}\t{bin_id}\t{how}\n")
+            fh.write("contig_id\tbin_id\thow\tfinal_bin\n")
+            for contig, name, how in artifacts["recruits"]:
+                bin_id = names.outer(names.sample(contig), name)
+                fh.write(f"{contig}\t{bin_id}\t{how}\t{names.binning.get(contig, '')}\n")
     if artifacts.get("taxonomy_recruits"):  # E076: the contigs T-rec added, and their bins
+        files["taxonomy-recruits.tsv"] = "contigs added by their species label"
         with open(out / "taxonomy-recruits.tsv", "w") as fh:
             fh.write("contig_id\tbin_id\n")
-            for contig, bin_id in artifacts["taxonomy_recruits"]:
-                fh.write(f"{contig}\t{bin_id}\n")
+            for contig, name in artifacts["taxonomy_recruits"]:
+                fh.write(f"{contig}\t{names.outer(names.sample(contig), name)}\n")
     if artifacts.get("embedding") is not None:  # E072: the encoder's vectors, for features: file
+        files["embedding.npz"] = "the networks' embedding of every contig"
         np.savez(out / "embedding.npz", ids=np.array(artifacts["ids"]), x=artifacts["embedding"],
                  members=artifacts.get("members", 1))  # fmt: skip
     runs = artifacts["runs"]
@@ -1225,7 +1403,13 @@ def _write_v0_artifacts(out: Path, artifacts: dict) -> None:
             else np.zeros(0, dtype=np.int32)
         ),
     )
-    _write_selection(out / "selection.tsv", artifacts["selection"])
+    sample_of = artifacts["samples"]
+    rows = []
+    for name, s in artifacts["selection"]:
+        sample = artifacts["sample_names"][sample_of[s.contigs[0]]] if names.separator else ""
+        rows.append((names.outer(sample, name), s, names.written(name, sample)))
+    _write_selection(out / "selection.tsv", rows)
+    return files
 
 
 def run(
@@ -1242,14 +1426,23 @@ def run(
     features_path: str | Path | None = None,
     split_depth_path: str | Path | None = None,
     reads_path: str | Path | None = None,
+    fastas: bool = False,
+    command: str | None = None,
 ) -> RunResult:
     """Bin contigs and write `bins.tsv`, `run.json` and the method's extra files into `out_dir`.
+
+    `bin_info.tsv` holds every bin's size, marker quality and origin (`cloverbin.summary`),
+    and with `fastas` each bin's contigs go to `bins/<bin>.fa`. `run.json` is written last, so
+    it exists only for a finished run; `command` is recorded in it.
 
     With `reassemble: own` (E077) the finished bins are rebuilt from the reads in `reads_path`
     (`cloverbin.reassemble`): `bins.tsv` then names the rebuilt contigs, whose sequences are in
     `reassembled.fna`; `bins-assembled.tsv` keeps the binning before, and `reassemble.json`
     each bin's choice.
     """
+    from cloverbin.summary import bin_rows, summarise, write_bin_info
+
+    started = time.perf_counter()
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     reassembling = config.method == "v0" and config.reassemble != "off"
@@ -1257,16 +1450,31 @@ def run(
         raise ValueError("reassemble needs a reads table (--reads)")
     if reads_path is not None and not reassembling:
         raise ValueError("--reads needs a v0 config with reassemble on")
+    if config.method == "v0":  # a missing reference file is better told now than in an hour
+        from cloverbin.markers import PANELS, reference_path, require
+
+        if config.markers in PANELS:
+            require(PANELS[config.markers], reference_path(PANELS[config.markers], refs_dir))
+    progress.plan(config.steps(separator))
+    by_sample = config.splits_samples(separator)
     result = bin_contigs(
         contigs_path, depth_path, config,
         refs_dir=refs_dir, cache_dir=cache_dir, threads=threads, separator=separator,
         taxonomy_path=taxonomy_path, features_path=features_path,
         split_depth_path=split_depth_path,
     )  # fmt: skip
+    # The names in the diagnostic files follow the bins before reassembly renames contigs.
+    names = _Names(result.binning, separator if by_sample else None)
+    length_of = result.artifacts["length_of"]
+    rebuilt: dict[str, tuple[float, float]] = {}
+    sources = [Path(contigs_path)]
+    files: dict[str, str] = {}
+    (out / "run.json").unlink(missing_ok=True)  # an earlier run's, until this one is finished
     if reassembling:
         from cloverbin.markers import PANELS, reference_path
         from cloverbin.reassemble import read_reads_table, reassemble_bins
 
+        st = progress.begin("reassemble")
         write_bins(out / "bins-assembled.tsv", result.binning)
         binning, new_seqs, rstats = reassemble_bins(
             contigs_path, result.binning, read_reads_table(reads_path),
@@ -1283,34 +1491,75 @@ def run(
         stats = {**result.stats, "reassemble": summary}
         stats.setdefault("seconds", {})["reassemble"] = rstats["seconds"]["total"]
         result = replace(result, binning=binning, stats=stats)
+        length_of = length_of | {name: len(seq) for name, seq in new_seqs.items()}
+        rebuilt = {key.rsplit("|", 1)[0]: tuple(v["after"][:2])
+                   for key, v in rstats["bins"].items() if v.get("replaced")}  # fmt: skip
+        sources.append(out / "reassembled.fna")
+        files = {"bins-assembled.tsv": "the bins before reassembly",
+                 "reassembled.fna": "the rebuilt contigs",
+                 "reassemble.json": "each bin before and after, and which was kept"}  # fmt: skip
+        st.end(f"{progress.count(len(rebuilt), 'bin')} improved, of {rstats['targets']:,} tried")
+    st = progress.begin("write")
     write_bins(out / "bins.tsv", result.binning)
+    if fastas:
+        st.note("one FASTA file per bin")
+        write_bin_fastas(result.binning, sources, out / "bins")
+    art = result.artifacts
+    recruited: set[str] = set()
     if config.method == "v0":
-        _write_v0_artifacts(out, result.artifacts)
+        files = _write_v0_artifacts(out, art, names) | files
+        recruited = {c for c, b, _ in art["recruits"] if names.kept(c, b)}
+        recruited |= set(art.get("pooled_recruits", ()))
+        recruited |= {c for c, _ in art.get("taxonomy_recruits") or ()}
+    rows = bin_rows(result.binning, length_of, separator if by_sample else None, ids=art["ids"],
+                    counts=art.get("marker_counts"), recruited=recruited, rebuilt=rebuilt,
+                    fastas=fastas)  # fmt: skip
+    write_bin_info(out / "bin_info.tsv", rows)
+    st.note("checksums of the input files")
+    inputs = {
+        "contigs": {"path": str(contigs_path), "sha256": sha256_file(contigs_path)},
+        "depth": None
+        if depth_path is None
+        else {"path": str(depth_path), "sha256": sha256_file(depth_path)},
+        "separator": separator,
+        "taxonomy": None
+        if taxonomy_path is None
+        else {"path": str(taxonomy_path), "sha256": sha256_file(taxonomy_path)},
+        "features": None
+        if features_path is None
+        else {"path": str(features_path), "sha256": sha256_file(features_path)},
+        "split_depth": None
+        if split_depth_path is None
+        else {"path": str(split_depth_path), "sha256": sha256_file(split_depth_path)},
+        "reads": None
+        if reads_path is None
+        else {"path": str(reads_path), "sha256": sha256_file(reads_path)},
+    }
+    outputs = {f"{out / 'bins'}/": "the genome bins, one FASTA file each"} if fastas else {}
+    outputs |= {
+        str(out / "bin_info.tsv"): "size, quality and origin of every bin",
+        str(out / "bins.tsv"): "which contig is in which bin",
+        str(out / "run.json"): "the full record, for scripts and AI agents",
+    }
+    result.summary = summarise(
+        rows, art["sample_bp"], result.stats, outputs=outputs, out_dir=out,
+        seconds=progress.elapsed() or time.perf_counter() - started,
+        min_contig_length=config.min_contig_length, min_bin_bp=config.min_bin_bp, threads=threads,
+    )  # fmt: skip
     record = {
-        "binner_version": __version__,
+        "cloverbin_version": __version__,
+        "status": "complete",
+        "finished": datetime.now().astimezone().isoformat(timespec="seconds"),
+        "command": command,
+        "summary": result.summary,
+        "diagnostics": {str(out / name): what for name, what in files.items()},
         "config": config.as_dict(),
         "config_digest": config.digest(),
-        "inputs": {
-            "contigs": {"path": str(contigs_path), "sha256": sha256_file(contigs_path)},
-            "depth": None
-            if depth_path is None
-            else {"path": str(depth_path), "sha256": sha256_file(depth_path)},
-            "separator": separator,
-            "taxonomy": None
-            if taxonomy_path is None
-            else {"path": str(taxonomy_path), "sha256": sha256_file(taxonomy_path)},
-            "features": None
-            if features_path is None
-            else {"path": str(features_path), "sha256": sha256_file(features_path)},
-            "split_depth": None
-            if split_depth_path is None
-            else {"path": str(split_depth_path), "sha256": sha256_file(split_depth_path)},
-            "reads": None
-            if reads_path is None
-            else {"path": str(reads_path), "sha256": sha256_file(reads_path)},
-        },
+        "inputs": inputs,
         "reference_assisted": taxonomy_path is not None,
         "stats": result.stats,
     }
     (out / "run.json").write_text(json.dumps(record, indent=1) + "\n")
+    binned = sum(r["size_bp"] for r in rows)
+    st.end(f"{progress.count(len(rows), 'bin')}, {progress.bases(binned)}")
     return result
