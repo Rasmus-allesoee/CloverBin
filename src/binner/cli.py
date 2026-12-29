@@ -1,6 +1,7 @@
 """Command-line interface.
 
-- `binner run ...`: bin an assembly (`binner.pipeline`).
+- `binner run ...`: bin an assembly (`binner.pipeline`); `--config` takes a YAML file or a
+  preset name (`binner.presets`: default, the released configuration, or taxonomy).
 - `binner refs [--refs DIR] [--from FILE]`: download (or copy) the marker panel's HMM file,
   checked against its SHA-256 (`binner.markers`).
 - `binner taxa --metabuli FILE --out FILE`: a taxa file for v0's taxonomy mode from
@@ -15,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import dataclasses
 import json
 import sys
 from pathlib import Path
@@ -33,7 +35,11 @@ def main(argv: list[str] | None = None) -> int:
     p_run = sub.add_parser("run", help="bin an assembly")
     p_run.add_argument("--contigs", required=True, help="assembly FASTA (.gz allowed)")
     p_run.add_argument("--depth", help="depth TSV: contig_id then one column per sample")
-    p_run.add_argument("--config", help="YAML config (default: built-in baseline)")
+    p_run.add_argument(
+        "--config", default="default",
+        help="YAML config file, or a preset: default (the released configuration) or "
+        "taxonomy (the reference-assisted mode, needs --taxonomy); default: default",
+    )  # fmt: skip
     p_run.add_argument("--out", required=True, help="output directory (bins.tsv, run.json)")
     p_run.add_argument("--refs", help="folder of declared reference files (default: $BINNER_REFS)")
     p_run.add_argument("--cache", help="folder for reusable stage outputs (marker tables)")
@@ -59,6 +65,11 @@ def main(argv: list[str] | None = None) -> int:
         "--reads",
         help="reads table (TSV: sample, reads_1[, reads_2]) for a v0 config with reassemble on",
     )
+    p_run.add_argument(
+        "--reassemble", action="store_true",
+        help="rebuild each bin from its own sample's reads with SPAdes (reassemble: own; needs "
+        "--reads, about doubles the runtime)",
+    )  # fmt: skip
 
     p_refs = sub.add_parser("refs", help="download the marker gene reference (once)")
     p_refs.add_argument("--refs", help="folder to put it in (default: $BINNER_REFS)")
@@ -108,7 +119,9 @@ def main(argv: list[str] | None = None) -> int:
 
     args = parser.parse_args(argv)
     if args.command == "run":
-        config = Config.from_yaml(args.config) if args.config else Config()
+        config = Config.from_yaml(_config_path(args.config, parser))
+        if args.reassemble:
+            config = dataclasses.replace(config, reassemble="own")
         result = run(
             args.contigs, args.depth, config, args.out,
             refs_dir=args.refs, cache_dir=args.cache, threads=args.threads,
@@ -121,8 +134,9 @@ def main(argv: list[str] | None = None) -> int:
         import os
 
         from binner.markers import PANELS, download_reference, install_reference, is_installed
+        from binner.presets import preset_path
 
-        panel = PANELS[Config().markers]
+        panel = PANELS[Config.from_yaml(preset_path("default")).markers]
         folder = args.refs or os.environ.get("BINNER_REFS")
         if not folder:
             parser.error("refs: pass --refs DIR or set BINNER_REFS")
@@ -161,6 +175,17 @@ def main(argv: list[str] | None = None) -> int:
         kind = "split depth" if args.halves else "depth"
         print(f"{len(columns)} {kind} columns written to {args.out}")
     return 0
+
+
+def _config_path(value: str, parser: argparse.ArgumentParser) -> Path:
+    """--config's file, or the file of the preset it names."""
+    from binner.presets import PRESETS, preset_path
+
+    if Path(value).is_file():
+        return Path(value)
+    if value in PRESETS:
+        return preset_path(value)
+    parser.error(f"--config {value!r}: no such file, and not a preset ({', '.join(PRESETS)})")
 
 
 if __name__ == "__main__":
