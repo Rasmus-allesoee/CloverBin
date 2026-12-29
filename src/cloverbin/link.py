@@ -4,7 +4,7 @@ Purpose. In multi-split data each sample is assembled alone. A genome at 1-2x co
 at different random places in each sample, so its contigs are too short to bin in any of
 them, but another sample's contig often spans the gap. This module merges the contigs of
 all samples along unambiguous exact overlaps into *pieces*: a virtual co-assembly. v0 then
-bins the pieces that its per-sample bins leave unexplained (`binner.pipeline`, `pooled`).
+bins the pieces that its per-sample bins leave unexplained (`cloverbin.pipeline`, `pooled`).
 
 Inputs: the concatenated assemblies (FASTA; every contig, whatever its length) and the
 separator between sample and contig name. Truth-free and reference-free.

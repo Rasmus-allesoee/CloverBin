@@ -29,7 +29,7 @@ history and evidence, and never write to it.
 
 | Path | Contents |
 | --- | --- |
-| `src/binner/` | The product: truth-free binning code and the `binner` CLI |
+| `src/cloverbin/` | The product, CloverBin: truth-free binning code and the `cloverbin` CLI |
 | `src/binbench/` | The harness: datasets, truth, metrics, run log, `binbench` CLI |
 | `configs/` | Binner configs; `default.yaml` is the current best once one exists |
 | `datasets/` | One card per dataset: role, source, protocol, history |
@@ -70,7 +70,7 @@ The loop is: question → quick test on dev data → note → decision.
    logs every access in `results/test-ledger.jsonl`. Never use test-set bins,
    truth or per-genome results to choose a design. A test set used for a
    decision becomes dev data: change its card and record why.
-2. **Truth never enters the product.** `src/binner` must not import `binbench`
+2. **Truth never enters the product.** `src/cloverbin` must not import `binbench`
    (a test enforces this) or read benchmark truth or labels. Declared reference
    databases (for example marker HMMs, GTDB or models pretrained on reference
    genomes) are allowed, and may enter the default when they win (D048). Record

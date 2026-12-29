@@ -1,6 +1,6 @@
 """The learned recruiter (E063): a softmax regression of the run's own bins, per sample.
 
-Purpose. After selection and fusion (`binner.recruit`), decide which selected bin, if any,
+Purpose. After selection and fusion (`cloverbin.recruit`), decide which selected bin, if any,
 an unbinned contig joins. A classifier trained on v0's own components (the selected bins
 and the background components) chooses among them. The likelihood recruiter's genome
 models veto choices whose depth does not fit, and held-out bins calibrate the rejection.
@@ -31,7 +31,7 @@ Method.
    chi-square limit (typicality), and (eligible contigs) it adds no duplicated marker
    family.
 
-Inputs (`decide`): the recruitment universe after fusion (`binner.recruit.Universe`), the
+Inputs (`decide`): the recruitment universe after fusion (`cloverbin.recruit.Universe`), the
 contigs' sequences, the components, the noise model, the parameters, the marker table and
 the likelihood recruiter's scores of the unbinned contigs. Output: {row: bin index} and
 statistics (thresholds per band, training rows, seconds).
@@ -44,8 +44,8 @@ from collections.abc import Sequence
 
 import numpy as np
 
-from binner import recruit as R
-from binner.features import kmer_count_matrix
+from cloverbin import recruit as R
+from cloverbin.features import kmer_count_matrix
 
 EPOCHS = 5
 BATCH = 128  # per sample: about the optimizer steps the shared network had at 1,024
@@ -82,7 +82,7 @@ class Featurizer:
 
 def simulate(parent_depth: np.ndarray, length: np.ndarray, noise: R.Noise, rng) -> np.ndarray:
     """Fragment depth from its parent's, thinned to the fragment's length: a contig scale
-    and negative-binomial reads, as `binner.recruit.fragments`."""
+    and negative-binomial reads, as `cloverbin.recruit.fragments`."""
     lf = length.astype(np.float64)
     o = rng.normal(-noise.bias / lf, np.sqrt(noise.v_o))
     mean = parent_depth * (lf[:, None] / R.READ_LENGTH) * np.exp(o)[:, None]

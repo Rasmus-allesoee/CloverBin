@@ -13,9 +13,9 @@ import pytest
 
 from binbench.metrics import evaluate
 from binbench.truth import load_truth
-from binner.cli import main as binner_main
-from binner.io import read_bins
-from binner.pipeline import Config, candidate_pool, load_pool, run
+from cloverbin.cli import main as cloverbin_main
+from cloverbin.io import read_bins, read_fasta
+from cloverbin.pipeline import Config, candidate_pool, load_pool, run
 
 # All edges kept: on this toy graph every such run gives one cluster per genome.
 # (With half the edges, a 19-contig part of one genome ties the whole genome on
@@ -126,7 +126,7 @@ def test_v0_needs_depth_and_its_reference(marker_community, test_panel, tmp_path
     with pytest.raises(ValueError, match="depth"):
         run(marker_community["contigs"], None, small(), tmp_path / "x",
             refs_dir=marker_community["root"])  # fmt: skip
-    with pytest.raises(FileNotFoundError, match="binner refs"):
+    with pytest.raises(FileNotFoundError, match="cloverbin refs"):
         run(marker_community["contigs"], marker_community["depth"], small(), tmp_path / "y",
             refs_dir=tmp_path)  # fmt: skip
     with pytest.raises(ValueError, match="unknown marker panel"):
@@ -141,7 +141,7 @@ def test_binner_cli_runs_v0(marker_community, test_panel, tmp_path, capsys):
         "leiden_percentiles: [100]\nleiden_bandwidths: [1.0]\nleiden_resolutions: [0.05]\n"
         "min_bin_bp: 0\n"
     )
-    code = binner_main([
+    code = cloverbin_main([
         "run", "--contigs", str(marker_community["contigs"]),
         "--depth", str(marker_community["depth"]), "--config", str(cfg),
         "--out", str(tmp_path / "cli"), "--refs", str(marker_community["root"]),
@@ -150,6 +150,12 @@ def test_binner_cli_runs_v0(marker_community, test_panel, tmp_path, capsys):
     assert code == 0
     stats = json.loads(capsys.readouterr().out)
     assert stats["bins"] == 3 and stats["threads"] == 2
+    # One FASTA per bin, holding exactly the contigs bins.tsv gives it.
+    binning = read_bins(tmp_path / "cli" / "bins.tsv")
+    files = sorted((tmp_path / "cli" / "bins").glob("*.fa"))
+    assert len(files) == 3
+    written = {name: f.stem for f in files for name, _ in read_fasta(f)}
+    assert written == binning
 
 
 def test_candidate_pool_keeps_marked_clusters_and_long_contigs():
@@ -300,8 +306,8 @@ def test_v0_misfit_tie_break(marker_community, test_panel, tmp_path):
 
 def test_v0_features_file_reproduces_v0_features(marker_community, test_panel, tmp_path):
     # E071: v0's own features written to a file and read back give the same bins.
-    from binner.io import read_depth, read_fasta
-    from binner.pipeline import v0_features
+    from cloverbin.io import read_depth, read_fasta
+    from cloverbin.pipeline import v0_features
 
     config = small()
     ids, seqs = [], []
@@ -347,8 +353,8 @@ def test_v0_features_file_is_checked(marker_community, test_panel, tmp_path):
 def test_v0_ensemble_of_identical_members_changes_nothing(marker_community, test_panel, tmp_path):
     # E073: an embedding of two identical members gives the same bins as one, in both modes:
     # concat scales every distance by sqrt(2), and pool holds every candidate twice.
-    from binner.io import read_depth, read_fasta
-    from binner.pipeline import v0_features
+    from cloverbin.io import read_depth, read_fasta
+    from cloverbin.pipeline import v0_features
 
     config = small()
     ids, seqs = [], []

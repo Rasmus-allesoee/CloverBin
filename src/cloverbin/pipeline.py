@@ -5,38 +5,38 @@ Two methods:
   with HDBSCAN. A transparent reference, not the product.
 - `v0` (E049), M2's first binner:
   1. contigs of at least `min_contig_length` bp;
-  2. marker genes (`binner.markers`, a declared reference panel, cached);
+  2. marker genes (`cloverbin.markers`, a declared reference panel, cached);
   3. features: log TNF and log(1 + depth), each z-scored and divided by the
      square root of its width, the depth block times `depth_weight`;
-  4. an exact kNN graph and a grid of Leiden runs (`binner.graph`), every
+  4. an exact kNN graph and a grid of Leiden runs (`cloverbin.graph`), every
      cluster with a marker gene being a candidate bin, plus every contig of at
      least `singleton_min_bp` as a candidate on its own;
   5. optionally (`long_groups_min_bp`, E050), groups of long contigs joined
-     along the kNN graph with marker cannot-links (`binner.groups`), which the
+     along the kNN graph with marker cannot-links (`cloverbin.groups`), which the
      Leiden runs cannot form; one set of groups per tolerance in
      `long_groups_tolerances` (E053: families allowed on two contigs of a
      group; 0 is E050's strict rule);
-  6. DAS Tool selection over that pool (`binner.select`), with its N50
+  6. DAS Tool selection over that pool (`cloverbin.select`), with its N50
      tie-break, or optionally size first or misfit in the kNN graph first
      (`dastool_tie_break`; E061's S4).
 
-  7. optionally (`recruit`, E062), recruitment after selection (`binner.recruit`):
+  7. optionally (`recruit`, E062), recruitment after selection (`cloverbin.recruit`):
      non-selected candidates that are split-off pieces of a selected bin's genome join
      it (fusion), and unbinned contigs from `recruit_min_contig_length` (below
      `min_contig_length` too) join a bin when a likelihood test with calibrated
      rejection prefers it to every other bin and to the background. E063 adds
      strain-aware fusion ("union"), a 4-mer typicality gate and, as `recruit: learned`,
-     a softmax regression of the run's own bins (`binner.learned`) with the likelihood
+     a softmax regression of the run's own bins (`cloverbin.learned`) with the likelihood
      test as its gate.
 
   8. optionally (`pooled`, E065; multi-split inputs), the pooled pass: the contigs of all
-     samples are merged into pieces along unambiguous exact overlaps (`binner.link`), and
+     samples are merged into pieces along unambiguous exact overlaps (`cloverbin.link`), and
      steps 1-7 run once more on the pieces, as one virtual co-assembly. A genome too
      shallow in every single sample can be whole across them. A pooled bin holds the
-     contigs of its pieces, of any length and any sample. `binner.pooled` then decides per
+     contigs of its pieces, of any length and any sample. `cloverbin.pooled` then decides per
      sample whether a genome keeps its per-sample bin or takes its pooled one. With
      `pooled_tolerance` A > 0 (E066), overlaps may differ at up to A times the run's own
-     calibrated divergence between samples (`binner.link.tolerance`): real assemblies'
+     calibrated divergence between samples (`cloverbin.link.tolerance`): real assemblies'
      contigs carry errors, so exact overlaps rarely join them.
 
   Optionally (`features: file`, E071), step 3 reads each contig's feature vector from a
@@ -47,16 +47,16 @@ Two methods:
 
   Optionally (`taxonomy_candidates`, E055), a reference-assisted mode: step 5
   also adds one candidate per species and sample, from a taxa file
-  (`binner.taxonomy`); `taxonomy_ranks` (E069) may add genus candidates, and the
+  (`cloverbin.taxonomy`); `taxonomy_ranks` (E069) may add genus candidates, and the
   pooled pass labels each piece with its contigs' majority label. `taxonomy_split`
-  (E069) divides each finished bin by label (`binner.taxonomy.split_bins`), and
+  (E069) divides each finished bin by label (`cloverbin.taxonomy.split_bins`), and
   `taxonomy_recruit` (E076) then adds unbinned contigs whose species, markers, depth,
-  neighbours and alignment agree with their nearest bin (`binner.taxrecruit`). Off by
+  neighbours and alignment agree with their nearest bin (`cloverbin.taxrecruit`). Off by
   default; its results are reported apart from v0's reference-free ones.
 
   Multi-split inputs (E051): with a sample separator and `multisplit` on,
   candidates never mix samples and each sample is selected on its own
-  (`binner.multisplit`). `split-and-cluster` builds steps 4-5 per sample;
+  (`cloverbin.multisplit`). `split-and-cluster` builds steps 4-5 per sample;
   with one sample it is the steps above.
 
 A config is a small YAML file (see configs/). Unknown keys are an error, and so
@@ -94,10 +94,10 @@ from pathlib import Path
 import numpy as np
 import yaml
 
-from binner import __version__
-from binner.cluster import hdbscan_bins, standardize
-from binner.features import abundance_features, kmer_frequencies
-from binner.io import DepthTable, read_depth, read_fasta, write_bins
+from cloverbin import __version__
+from cloverbin.cluster import hdbscan_bins, standardize
+from cloverbin.features import abundance_features, kmer_frequencies
+from cloverbin.io import DepthTable, read_depth, read_fasta, write_bins
 
 COMMON_KEYS = ("method", "min_contig_length", "kmer_k", "kmer_pseudocount", "min_bin_bp")
 RECRUIT_KEYS = (
@@ -138,7 +138,7 @@ def _kmer_list(text) -> tuple[int, ...]:
     except ValueError:
         raise ValueError("reassemble_kmers must be 'auto' or comma-separated integers") from None
 POOLED_MODES = ("off", "joint")
-FEATURE_MODES = ("v0", "file", "encoder")  # E071: v0's own, a file's; E072: binner.encoder
+FEATURE_MODES = ("v0", "file", "encoder")  # E071: v0's own, a file's; E072: cloverbin.encoder
 ENCODER_KEYS = (
     "encoder_epochs",
     "encoder_max_negatives",
@@ -282,7 +282,7 @@ class Config:
     pooled_single_min_bp: int = 0  # a piece of one contig enters the graph from this length
     pooled_tolerance: float = 0.0  # E066: link up to this x the calibrated divergence; 0 exact
     features: str = "v0"  # E071: v0 (log TNF and depth) | file (a features file); E072: encoder
-    encoder_epochs: int = 15  # E072: binner.encoder's training (SemiBin2 2.6.1's defaults)
+    encoder_epochs: int = 15  # E072: cloverbin.encoder's training (SemiBin2 2.6.1's defaults)
     encoder_max_negatives: int = 4_000_000  # random negative pairs per epoch, at most
     encoder_joint: bool = False  # one model for all samples instead of one per sample
     encoder_train_min_length: int = 2500  # contigs that train the encoder (all are embedded)
@@ -337,7 +337,7 @@ class Config:
             raise ValueError(f"ensemble must be one of {ENSEMBLE_MODES}, not {self.ensemble!r}")
         if not isinstance(self.taxonomy_candidates, bool):
             raise ValueError("taxonomy_candidates must be true or false")
-        from binner.taxonomy import CANDIDATE_RANKS
+        from cloverbin.taxonomy import CANDIDATE_RANKS
 
         ranks = self.taxonomy_ranks
         if not ranks or len(set(ranks)) != len(ranks) or set(ranks) - set(CANDIDATE_RANKS):
@@ -349,7 +349,7 @@ class Config:
         if self.taxonomy_recruit and (self.features not in ("encoder", "file")
                                       or self.multisplit == "off"):  # fmt: skip
             raise ValueError("taxonomy_recruit needs features: encoder or file and multisplit")
-        from binner.multisplit import MODES
+        from cloverbin.multisplit import MODES
 
         if self.multisplit not in MODES:
             raise ValueError(f"multisplit must be one of {MODES}, not {self.multisplit!r}")
@@ -376,7 +376,7 @@ class Config:
         self.recruit_params()
 
     def reassemble_params(self):
-        from binner.reassemble import ReassembleParams
+        from cloverbin.reassemble import ReassembleParams
 
         return ReassembleParams(
             min_completeness=float(self.reassemble_min_completeness),
@@ -395,7 +395,7 @@ class Config:
         )
 
     def leiden_runs(self):
-        from binner.graph import LeidenRun
+        from cloverbin.graph import LeidenRun
 
         return [
             LeidenRun(p, b, r)
@@ -405,7 +405,7 @@ class Config:
         ]
 
     def dastool_params(self):
-        from binner.select import DasToolParams
+        from cloverbin.select import DasToolParams
 
         return DasToolParams(
             score_threshold=self.dastool_score_threshold,
@@ -416,7 +416,7 @@ class Config:
         )
 
     def encoder_params(self):
-        from binner.encoder import EncoderParams
+        from cloverbin.encoder import EncoderParams
 
         return EncoderParams(
             epochs=self.encoder_epochs,
@@ -433,7 +433,7 @@ class Config:
         )
 
     def recruit_params(self):
-        from binner.recruit import RecruitParams
+        from cloverbin.recruit import RecruitParams
 
         return RecruitParams(
             min_length=self.recruit_min_contig_length,
@@ -665,16 +665,16 @@ def _v0(
     features_path=None,
     split_depth_path=None,
 ):
-    from binner.graph import knn, knn_edges, leiden_grid, leiden_workers
-    from binner.groups import long_contig_groups
-    from binner.markers import PANELS, find_markers, reference_path
-    from binner.multisplit import (
+    from cloverbin.graph import knn, knn_edges, leiden_grid, leiden_workers
+    from cloverbin.groups import long_contig_groups
+    from cloverbin.markers import PANELS, find_markers, reference_path
+    from cloverbin.multisplit import (
         pool_by_sample,
         same_sample_edges,
         sample_index,
         stack_labels,
     )
-    from binner.select import Misfit, dastool
+    from cloverbin.select import Misfit, dastool
 
     if depth_path is None:
         raise ValueError("method v0 needs a depth table")
@@ -687,7 +687,7 @@ def _v0(
     # The taxonomy mode's labels per contig and rank (E055, E069), read before any slow stage;
     # the pooled pass gives its pieces' labels as `taxa`.
     if config.taxonomy_candidates:
-        from binner.taxonomy import read_taxa, taxon_candidates
+        from cloverbin.taxonomy import read_taxa, taxon_candidates
 
         if taxa is None:
             if taxonomy_path is None:
@@ -723,7 +723,7 @@ def _v0(
         stats["features"] = {"source": "file", "dimensions": int(x.shape[1]),
                              "members": n_members}  # fmt: skip
     elif config.features == "encoder":
-        from binner.encoder import embed, read_split_depth
+        from cloverbin.encoder import embed, read_split_depth
 
         h1, h2, read_samples = read_split_depth(split_depth_path, ids)
         x, enc_stats = embed(
@@ -866,7 +866,7 @@ def _v0(
     if config.recruit != "off":
         from scipy import sparse
 
-        from binner.recruit import recruit
+        from cloverbin.recruit import recruit
 
         t0 = time.perf_counter()
         all_ids = list(ids) + list(short_ids)
@@ -928,8 +928,8 @@ def _pooled(contigs_path, depth_path, binning, selection, config: Config, timing
     with their marker quality. Returns the joined {contig: bin}, the lengths of its contigs,
     statistics and artifacts.
     """
-    from binner import link
-    from binner.pooled import join
+    from cloverbin import link
+    from cloverbin.pooled import join
 
     t0 = time.perf_counter()
     contigs = link.read_contigs(contigs_path, separator)
@@ -959,7 +959,7 @@ def _pooled(contigs_path, depth_path, binning, selection, config: Config, timing
     del seqs
     taxa = None  # E069: a piece takes the label that holds most of its labelled bp
     if config.taxonomy_candidates:
-        from binner.taxonomy import piece_labels, read_taxa
+        from cloverbin.taxonomy import piece_labels, read_taxa
 
         if taxonomy_path is None:
             raise ValueError("the config sets taxonomy_candidates; give a taxa file (--taxonomy)")
@@ -1047,7 +1047,7 @@ def bin_contigs(
     `taxonomy_path` is the taxa file of v0's taxonomy mode (`taxonomy_candidates`,
     `taxonomy_split`): required when the config uses it, refused when it does not.
     `features_path` is the features file of `features: file`, likewise, and
-    `split_depth_path` the split depth table of `features: encoder` (`binner.encoder`).
+    `split_depth_path` the split depth table of `features: encoder` (`cloverbin.encoder`).
     """
     uses_file = config.method == "v0" and config.features == "file"
     if uses_file and features_path is None:
@@ -1057,7 +1057,7 @@ def bin_contigs(
     uses_encoder = config.method == "v0" and config.features == "encoder"
     if uses_encoder and split_depth_path is None:
         raise ValueError("the config sets features: encoder; give a split depth table "
-                         "(--split-depth, from binner depth sample --halves)")  # fmt: skip
+                         "(--split-depth, from cloverbin depth sample --halves)")  # fmt: skip
     if split_depth_path is not None and not uses_encoder:
         raise ValueError("a split depth table was given, but the config does not set "
                          "features: encoder")  # fmt: skip
@@ -1113,7 +1113,7 @@ def bin_contigs(
         )  # fmt: skip
         artifacts.update(pooled_artifacts)
     if config.method == "v0" and config.taxonomy_split != "off":
-        from binner.taxonomy import read_taxa, split_bins
+        from cloverbin.taxonomy import read_taxa, split_bins
 
         t0 = time.perf_counter()
         names = list(binning)
@@ -1129,8 +1129,8 @@ def bin_contigs(
         )
         timings["taxonomy_split"] = time.perf_counter() - t0
     if config.method == "v0" and config.taxonomy_recruit:
-        from binner.taxonomy import read_taxa
-        from binner.taxrecruit import own_sample_depth, recruit_by_label
+        from cloverbin.taxonomy import read_taxa
+        from cloverbin.taxrecruit import own_sample_depth, recruit_by_label
 
         t0 = time.perf_counter()
         table = _depth_table(depth_path)
@@ -1238,7 +1238,7 @@ def run(
     """Bin contigs and write `bins.tsv`, `run.json` and the method's extra files into `out_dir`.
 
     With `reassemble: own` (E077) the finished bins are rebuilt from the reads in `reads_path`
-    (`binner.reassemble`): `bins.tsv` then names the rebuilt contigs, whose sequences are in
+    (`cloverbin.reassemble`): `bins.tsv` then names the rebuilt contigs, whose sequences are in
     `reassembled.fna`; `bins-assembled.tsv` keeps the binning before, and `reassemble.json`
     each bin's choice.
     """
@@ -1256,8 +1256,8 @@ def run(
         split_depth_path=split_depth_path,
     )  # fmt: skip
     if reassembling:
-        from binner.markers import PANELS, reference_path
-        from binner.reassemble import read_reads_table, reassemble_bins
+        from cloverbin.markers import PANELS, reference_path
+        from cloverbin.reassemble import read_reads_table, reassemble_bins
 
         write_bins(out / "bins-assembled.tsv", result.binning)
         binning, new_seqs, rstats = reassemble_bins(

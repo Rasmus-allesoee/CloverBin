@@ -71,7 +71,7 @@ def database_identity(path: Path) -> dict:
     if side.exists() and side.stat().st_mtime >= path.stat().st_mtime:
         digest = side.read_text().split()[0]
     else:
-        from binner.pipeline import sha256_file  # the harness may use product I/O
+        from cloverbin.pipeline import sha256_file  # the harness may use product I/O
 
         digest = sha256_file(path)
         with contextlib.suppress(OSError):  # a read-only folder: compute it again next time
@@ -145,7 +145,7 @@ def score(
     `extra_contigs` is a FASTA of contigs the run made itself (E077's reassembled bins); its
     SHA-256 joins the cache key, since such ids repeat across runs with other sequences.
     """
-    from binner.io import read_fasta  # the harness may use product I/O; never the reverse
+    from cloverbin.io import read_fasta  # the harness may use product I/O; never the reverse
 
     database = database_path(database)
     db = database_identity(database)

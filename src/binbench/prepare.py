@@ -60,7 +60,7 @@ plus a setup tarball, and lists every tarball's MD5 in `md5sums.txt`.
 the members it needs, and writes the multi-split dataset (`contigs.fna.gz`,
 `truth.tsv`, `prepare.json`, the setup's metadata and profiles under `setup/`, each
 sample's mapping under `mappings/`) with the same truth checks as above. It maps no
-reads: the depth comes from `binner depth` (D039). With `mirror_reads`, each sample's
+reads: the depth comes from `cloverbin depth` (D039). With `mirror_reads`, each sample's
 read file is extracted, recorded (the tarball's MD5, the file's sha256) and copied to
 `<bucket>/binner/reads/<site>/`; samples already mirrored are skipped, so a
 preempted job can resume.

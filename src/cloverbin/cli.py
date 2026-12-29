@@ -1,17 +1,20 @@
 """Command-line interface.
 
-- `binner run ...`: bin an assembly (`binner.pipeline`); `--config` takes a YAML file or a
-  preset name (`binner.presets`: default, the released configuration, or taxonomy).
-- `binner contigs --out FILE SAMPLE=FASTA ...`: per-sample assemblies joined into one
-  multi-split FASTA with sample-prefixed ids (`binner.io.join_assemblies`).
-- `binner refs [--refs DIR] [--from FILE]`: download (or copy) the marker panel's HMM file,
-  checked against its SHA-256 (`binner.markers`).
-- `binner taxa --metabuli FILE --out FILE`: a taxa file for v0's taxonomy mode from
-  Metabuli's classification (`binner.taxonomy`).
-- `binner depth sample ...`: one sample's SAM (with secondary alignments) -> equivalence
-  classes, its plain and per-assembly EM depth columns, statistics (`binner.depth`).
-- `binner depth merge --out FILE SAMPLE_FILES...`: one depth table from the samples' columns;
-  with `--halves`, one split depth table from `binner depth sample --halves` files (E072).
+- `cloverbin run ...`: bin an assembly (`cloverbin.pipeline`); `--config` takes a YAML file or a
+  preset name (`cloverbin.presets`: default, the released configuration, or taxonomy). Besides
+  `bins.tsv` it writes each bin as `OUT/bins/<bin>.fa`, per sample with `--separator`
+  (`<sample>_<bin>.fa`, as the benchmark scores bins; `cloverbin.io.write_bin_fastas`),
+  unless `--no-fasta`.
+- `cloverbin contigs --out FILE SAMPLE=FASTA ...`: per-sample assemblies joined into one
+  multi-split FASTA with sample-prefixed ids (`cloverbin.io.join_assemblies`).
+- `cloverbin refs [--refs DIR] [--from FILE]`: download (or copy) the marker panel's HMM file,
+  checked against its SHA-256 (`cloverbin.markers`).
+- `cloverbin taxa --metabuli FILE --out FILE`: a taxa file for v0's taxonomy mode from
+  Metabuli's classification (`cloverbin.taxonomy`).
+- `cloverbin depth sample ...`: one sample's SAM (with secondary alignments) -> equivalence
+  classes, its plain and per-assembly EM depth columns, statistics (`cloverbin.depth`).
+- `cloverbin depth merge --out FILE SAMPLE_FILES...`: one depth table from the samples' columns;
+  with `--halves`, one split depth table from `cloverbin depth sample --halves` files (E072).
 """
 
 from __future__ import annotations
@@ -23,15 +26,15 @@ import json
 import sys
 from pathlib import Path
 
-from binner import __version__
-from binner.pipeline import Config, run
+from cloverbin import __version__
+from cloverbin.pipeline import Config, run
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        prog="binner", description="Bin metagenomic contigs into genomes."
+        prog="cloverbin", description="Bin metagenomic contigs into genomes."
     )
-    parser.add_argument("--version", action="version", version=f"binner {__version__}")
+    parser.add_argument("--version", action="version", version=f"cloverbin {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)
 
     p_run = sub.add_parser("run", help="bin an assembly")
@@ -42,8 +45,15 @@ def main(argv: list[str] | None = None) -> int:
         help="YAML config file, or a preset: default (the released configuration) or "
         "taxonomy (the reference-assisted mode, needs --taxonomy); default: default",
     )  # fmt: skip
-    p_run.add_argument("--out", required=True, help="output directory (bins.tsv, run.json)")
-    p_run.add_argument("--refs", help="folder of declared reference files (default: $BINNER_REFS)")
+    p_run.add_argument(
+        "--out", required=True, help="output directory (bins.tsv, bins/*.fa, run.json)"
+    )
+    p_run.add_argument(
+        "--no-fasta", action="store_true", help="write bins.tsv only, no FASTA files of bins"
+    )
+    p_run.add_argument(
+        "--refs", help="folder of declared reference files (default: $CLOVERBIN_REFS)"
+    )
     p_run.add_argument("--cache", help="folder for reusable stage outputs (marker tables)")
     p_run.add_argument("--threads", type=int, default=1, help="threads (default: 1)")
     p_run.add_argument(
@@ -60,7 +70,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     p_run.add_argument(
         "--split-depth",
-        help="split depth table (binner depth merge --halves) for a v0 config with "
+        help="split depth table (cloverbin depth merge --halves) for a v0 config with "
         "features: encoder",
     )
     p_run.add_argument(
@@ -89,7 +99,7 @@ def main(argv: list[str] | None = None) -> int:
     )  # fmt: skip
 
     p_refs = sub.add_parser("refs", help="download the marker gene reference (once)")
-    p_refs.add_argument("--refs", help="folder to put it in (default: $BINNER_REFS)")
+    p_refs.add_argument("--refs", help="folder to put it in (default: $CLOVERBIN_REFS)")
     p_refs.add_argument(
         "--from", dest="source", help="install from this file instead of downloading it"
     )
@@ -145,10 +155,20 @@ def main(argv: list[str] | None = None) -> int:
             separator=args.separator, taxonomy_path=args.taxonomy, features_path=args.features,
             split_depth_path=args.split_depth, reads_path=args.reads,
         )  # fmt: skip
+        if not args.no_fasta:
+            from cloverbin.io import write_bin_fastas
+
+            sources = [Path(args.contigs)]
+            if (Path(args.out) / "reassembled.fna").exists() and config.reassemble != "off":
+                sources.append(Path(args.out) / "reassembled.fna")
+            write_bin_fastas(
+                result.binning, sources, Path(args.out) / "bins",
+                separator=args.separator, min_bp=config.min_bin_bp,
+            )  # fmt: skip
         json.dump(result.stats, sys.stdout, indent=1)
         sys.stdout.write("\n")
     elif args.command == "contigs":
-        from binner.io import join_assemblies
+        from cloverbin.io import join_assemblies
 
         pairs = []
         for item in args.assemblies:
@@ -161,13 +181,13 @@ def main(argv: list[str] | None = None) -> int:
     elif args.command == "refs":
         import os
 
-        from binner.markers import PANELS, download_reference, install_reference, is_installed
-        from binner.presets import preset_path
+        from cloverbin.markers import PANELS, download_reference, install_reference, is_installed
+        from cloverbin.presets import preset_path
 
         panel = PANELS[Config.from_yaml(preset_path("default")).markers]
-        folder = args.refs or os.environ.get("BINNER_REFS")
+        folder = args.refs or os.environ.get("CLOVERBIN_REFS")
         if not folder:
-            parser.error("refs: pass --refs DIR or set BINNER_REFS")
+            parser.error("refs: pass --refs DIR or set CLOVERBIN_REFS")
         if is_installed(panel, folder):
             print(f"{panel.name}: {Path(folder) / panel.filename} is in place")
             return 0
@@ -177,13 +197,13 @@ def main(argv: list[str] | None = None) -> int:
             dest = download_reference(panel, folder)
         print(f"{panel.name}: installed {dest}")
     elif args.command == "taxa":
-        from binner.taxonomy import metabuli_taxa, write_taxa
+        from cloverbin.taxonomy import metabuli_taxa, write_taxa
 
         taxa = metabuli_taxa(args.metabuli)
         write_taxa(args.out, taxa)
         print(f"{len(taxa)} contigs with taxa written to {args.out}")
     elif args.command == "depth" and args.depth_command == "sample":
-        from binner.depth import run_sample
+        from cloverbin.depth import run_sample
 
         with contextlib.ExitStack() as stack:
             stream = (
@@ -197,7 +217,7 @@ def main(argv: list[str] | None = None) -> int:
         summary = {k: stats[k] for k in ("records", "templates", "classes", "split_templates")}
         print(json.dumps(summary | {"em": stats["em"]}))
     elif args.command == "depth" and args.depth_command == "merge":
-        from binner.depth import merge_halves, merge_tables
+        from cloverbin.depth import merge_halves, merge_tables
 
         columns = (merge_halves if args.halves else merge_tables)(args.files, args.out)
         kind = "split depth" if args.halves else "depth"
@@ -207,7 +227,7 @@ def main(argv: list[str] | None = None) -> int:
 
 def _config_path(value: str, parser: argparse.ArgumentParser) -> Path:
     """--config's file, or the file of the preset it names."""
-    from binner.presets import PRESETS, preset_path
+    from cloverbin.presets import PRESETS, preset_path
 
     if Path(value).is_file():
         return Path(value)

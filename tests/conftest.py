@@ -61,7 +61,7 @@ def test_panel(marker_community, monkeypatch):
     """Register the marker community's test panel next to the real ones."""
     from types import MappingProxyType
 
-    from binner import markers
+    from cloverbin import markers
 
     panel = marker_community["panel"]
     monkeypatch.setattr(markers, "PANELS", MappingProxyType({**markers.PANELS, panel.name: panel}))
@@ -81,7 +81,7 @@ def multisplit_panel(multisplit_community, monkeypatch):
     """Register the multi-split community's test panel next to the real ones."""
     from types import MappingProxyType
 
-    from binner import markers
+    from cloverbin import markers
 
     panel = multisplit_community["panel"]
     monkeypatch.setattr(markers, "PANELS", MappingProxyType({**markers.PANELS, panel.name: panel}))

@@ -1,4 +1,4 @@
-"""Label recruitment for the taxonomy mode (E076, `binner.taxrecruit`, `taxonomy_recruit`)."""
+"""Label recruitment for the taxonomy mode (E076, `cloverbin.taxrecruit`, `taxonomy_recruit`)."""
 
 from __future__ import annotations
 
@@ -8,9 +8,14 @@ import numpy as np
 import pytest
 from scipy import sparse
 
-from binner.pipeline import Config, run
-from binner.taxonomy import write_taxa
-from binner.taxrecruit import label_candidates, own_sample_depth, recruit_by_label, self_redundant
+from cloverbin.pipeline import Config, run
+from cloverbin.taxonomy import write_taxa
+from cloverbin.taxrecruit import (
+    label_candidates,
+    own_sample_depth,
+    recruit_by_label,
+    self_redundant,
+)
 
 HAS_MINIMAP2 = shutil.which("minimap2") is not None
 A, B, MID = np.array([1.0, 0.0]), np.array([0.0, 1.0]), np.array([0.8, 0.6])
@@ -146,8 +151,8 @@ def test_v0_runs_the_label_recruiter_after_the_split(multisplit_community, multi
     # and only ever adds contigs whose genome is their bin's majority genome.
     import csv
 
-    from binner.io import read_depth, read_fasta
-    from binner.pipeline import v0_features
+    from cloverbin.io import read_depth, read_fasta
+    from cloverbin.pipeline import v0_features
 
     com = multisplit_community
     base = dict(method="v0", min_contig_length=1000, markers="test-panel", knn_k=10,
@@ -183,9 +188,9 @@ def test_recruits_outside_the_pooled_pass_count_in_bp_binned(multisplit_communit
                                                               monkeypatch):  # fmt: skip
     # E076's first VM run crashed here: the pooled pass's length map holds only the contigs
     # it joined, so a recruit it never touched had no length. Force one such recruit.
-    import binner.taxrecruit as tr
-    from binner.io import read_depth, read_fasta
-    from binner.pipeline import v0_features
+    import cloverbin.taxrecruit as tr
+    from cloverbin.io import read_depth, read_fasta
+    from cloverbin.pipeline import v0_features
 
     com = multisplit_community
     base = dict(method="v0", min_contig_length=1000, markers="test-panel", knn_k=10,
@@ -210,7 +215,7 @@ def test_recruits_outside_the_pooled_pass_count_in_bp_binned(multisplit_communit
         new[free[0]] = next(iter(binning.values()))
         return new, {"added": 1}, [(free[0], new[free[0]])]
 
-    import binner.pipeline as pl
+    import cloverbin.pipeline as pl
 
     real_pooled = pl._pooled
 

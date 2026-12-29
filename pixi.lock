@@ -15486,7 +15486,7 @@ packages:
   size: 388749
   timestamp: 1795494333013
 - pypi: ./
-  name: binner
+  name: cloverbin
   requires_dist:
   - numpy>=1.26
   - scipy>=1.11

@@ -1,7 +1,7 @@
 """Truth for contigs a run made itself (E077's reassembled bins), by alignment.
 
 Purpose: a real-assembly dataset's truth labels its own contigs (E066: each contig aligned to
-its sample's gold-standard contigs). A binner that rebuilds bins from reads (`binner.reassemble`)
+its sample's gold-standard contigs). A binner that rebuilds bins from reads (`cloverbin.reassemble`)
 makes new contigs, which need the same labels before truth can score them.
 
 Inputs: the new contigs (FASTA; ids `<sample><separator><name>`), the gold-standard contigs of

@@ -1,13 +1,13 @@
 # Current best (D062, 2026-12-28): D055's configuration plus E076's short-fragment views
 # (encoder_fragments: 4; as configs/e076-frag-s8.yaml without its seeds). D055 (2026-12-23) was
 # E073's configuration, identical to configs/e073-val-pool.yaml:
-# v0 (D043) on features from binner.encoder, two contrastive encoders per sample trained with
+# v0 (D043) on features from cloverbin.encoder, two contrastive encoders per sample trained with
 # in-batch negatives (NT-Xent, after COMEBin; E073) on each sample's own contigs from 1 kb, one
 # kNN graph and Leiden grid per encoder with all clusters in one candidate pool, the pooled
 # pass (D046, E066's tolerance) and a Leiden grid without resolutions 70, 90 and 110 (E072 R).
-# The encoder needs each contig's two halves' depth per sample: `binner depth sample --halves`
-# makes them from the same SAM file, `binner depth merge --halves` joins the samples, and
-# `binner run --split-depth` reads the table. The pooled pass needs a multi-split input (a
+# The encoder needs each contig's two halves' depth per sample: `cloverbin depth sample --halves`
+# makes them from the same SAM file, `cloverbin depth merge --halves` joins the samples, and
+# `cloverbin run --split-depth` reads the table. The pooled pass needs a multi-split input (a
 # sample separator); without one it is skipped.
 # The e0NN configs stay as the record of their runs; this file follows the best.
 method: v0
@@ -15,7 +15,7 @@ min_contig_length: 1000        # E071: every contig our encoder embeds (v0's flo
 kmer_k: 4
 kmer_pseudocount: 1.0
 depth_weight: 4.0              # unused with the encoder
-features: encoder              # E072: binner.encoder (needs the card's halves or --split-depth)
+features: encoder              # E072: cloverbin.encoder (needs the card's halves or --split-depth)
 markers: semibin2-107          # declared reference: SemiBin2 2.6.1 marker.hmm
 marker_min_hmm_coverage: 0.5   # E045's evidence rule
 knn_k: 100                     # COMEBin's max_edges
@@ -34,7 +34,7 @@ dastool_tie_break: misfit        # E061 S4, joined in E062: exact score ties to 
 min_bin_bp: 200000
 multisplit: split-and-cluster    # E051: graph, Leiden grid and selection per sample
 long_groups_tolerances: [0, 4]   # E053: strict groups and groups tolerating 4 duplicated families
-recruit: learned                 # E063: fusion, then the learned recruiter (binner.learned)
+recruit: learned                 # E063: fusion, then the learned recruiter (cloverbin.learned)
 recruit_min_contig_length: 500   # contigs read below min_contig_length only to recruit them
 recruit_alpha: 0.02              # the likelihood recruiter's (unused with the learned one)
 recruit_tau: 0.25                # weight of 4-mer composition against depth (the gates' test)

@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="770" viewBox="0 0 760 770" font-family="-apple-system, 'Helvetica Neue', Helvetica, Arial, sans-serif" role="img" aria-label="Near-complete genomes recovered">
+<title>Near-complete genomes recovered</title>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<line x1="696.0" y1="70.0" x2="696.0" y2="716.0" stroke="#e6e6e6" stroke-width="1"/>
+<line x1="602.7" y1="70.0" x2="602.7" y2="716.0" stroke="#e6e6e6" stroke-width="1"/>
+<line x1="509.3" y1="70.0" x2="509.3" y2="716.0" stroke="#e6e6e6" stroke-width="1"/>
+<line x1="416.0" y1="70.0" x2="416.0" y2="716.0" stroke="#e6e6e6" stroke-width="1"/>
+<line x1="322.7" y1="70.0" x2="322.7" y2="716.0" stroke="#e6e6e6" stroke-width="1"/>
+<line x1="229.3" y1="70.0" x2="229.3" y2="716.0" stroke="#e6e6e6" stroke-width="1"/>
+<line x1="136.0" y1="70.0" x2="136.0" y2="716.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="24.0" y="26.0" font-size="17" fill="#191919" font-weight="600" text-anchor="start">Near-complete genomes recovered</text>
+<text x="24.0" y="46.0" font-size="12" fill="#666666" font-weight="400" text-anchor="start">Genomes with a bin &gt; 90% complete and &lt; 5% contaminated. Same contigs and depth for every tool.</text>
+<text x="24" y="92.0" font-size="13" fill="#191919" font-weight="600">Six held-out people<tspan font-size="12" font-weight="400" fill="#666666" dx="10">real human gut reads, scored with CheckM2</tspan></text>
+<text x="126.0" y="116.0" font-size="12" fill="#191919" font-weight="600" text-anchor="end">CloverBin</text>
+<path d="M136.0,104.0 h412.3 a4.0,4.0 0 0 1 4.0,4.0 v6.0 a4.0,4.0 0 0 1 -4.0,4.0 h-412.3 z" fill="#257de0"/>
+<text x="558.3" y="116.0" font-size="12" fill="#191919" font-weight="600" text-anchor="start">223</text>
+<text x="126.0" y="138.0" font-size="12" fill="#191919" font-weight="400" text-anchor="end">SemiBin2</text>
+<path d="M136.0,126.0 h304.0 a4.0,4.0 0 0 1 4.0,4.0 v6.0 a4.0,4.0 0 0 1 -4.0,4.0 h-304.0 z" fill="#8f8f8f"/>
+<text x="450.0" y="138.0" font-size="12" fill="#191919" font-weight="400" text-anchor="start">165</text>
+<text x="126.0" y="160.0" font-size="12" fill="#191919" font-weight="400" text-anchor="end">VAMB</text>
+<path d="M136.0,148.0 h218.1 a4.0,4.0 0 0 1 4.0,4.0 v6.0 a4.0,4.0 0 0 1 -4.0,4.0 h-218.1 z" fill="#8f8f8f"/>
+<text x="364.1" y="160.0" font-size="12" fill="#191919" font-weight="400" text-anchor="start">119</text>
+<text x="126.0" y="182.0" font-size="12" fill="#191919" font-weight="400" text-anchor="end">MetaBAT2</text>
+<path d="M136.0,170.0 h93.1 a4.0,4.0 0 0 1 4.0,4.0 v6.0 a4.0,4.0 0 0 1 -4.0,4.0 h-93.1 z" fill="#8f8f8f"/>
+<text x="239.1" y="182.0" font-size="12" fill="#191919" font-weight="400" text-anchor="start">52</text>
+<text x="24" y="222.0" font-size="13" fill="#191919" font-weight="600">CAMI II Urogenital<tspan font-size="12" font-weight="400" fill="#666666" dx="10">sealed test site, scored against truth</tspan></text>
+<text x="126.0" y="246.0" font-size="12" fill="#191919" font-weight="600" text-anchor="end">CloverBin</text>
+<path d="M136.0,234.0 h279.7 a4.0,4.0 0 0 1 4.0,4.0 v6.0 a4.0,4.0 0 0 1 -4.0,4.0 h-279.7 z" fill="#257de0"/>
+<text x="425.7" y="246.0" font-size="12" fill="#191919" font-weight="600" text-anchor="start">152</text>
+<text x="126.0" y="268.0" font-size="12" fill="#191919" font-weight="400" text-anchor="end">SemiBin2</text>
+<path d="M136.0,256.0 h206.9 a4.0,4.0 0 0 1 4.0,4.0 v6.0 a4.0,4.0 0 0 1 -4.0,4.0 h-206.9 z" fill="#8f8f8f"/>
+<text x="352.9" y="268.0" font-size="12" fill="#191919" font-weight="400" text-anchor="start">113</text>
+<text x="126.0" y="290.0" font-size="12" fill="#191919" font-weight="400" text-anchor="end">VAMB</text>
+<path d="M136.0,278.0 h186.4 a4.0,4.0 0 0 1 4.0,4.0 v6.0 a4.0,4.0 0 0 1 -4.0,4.0 h-186.4 z" fill="#8f8f8f"/>
+<text x="332.4" y="290.0" font-size="12" fill="#191919" font-weight="400" text-anchor="start">102</text>
+<text x="126.0" y="312.0" font-size="12" fill="#191919" font-weight="400" text-anchor="end">MetaBAT2</text>
+<path d="M136.0,300.0 h175.2 a4.0,4.0 0 0 1 4.0,4.0 v6.0 a4.0,4.0 0 0 1 -4.0,4.0 h-175.2 z" fill="#8f8f8f"/>
+<text x="321.2" y="312.0" font-size="12" fill="#191919" font-weight="400" text-anchor="start">96</text>
+<text x="24" y="352.0" font-size="13" fill="#191919" font-weight="600">CAMI II Airways<tspan font-size="12" font-weight="400" fill="#666666" dx="10">sealed test site, scored against truth</tspan></text>
+<text x="126.0" y="376.0" font-size="12" fill="#191919" font-weight="600" text-anchor="end">CloverBin</text>
+<path d="M136.0,364.0 h300.3 a4.0,4.0 0 0 1 4.0,4.0 v6.0 a4.0,4.0 0 0 1 -4.0,4.0 h-300.3 z" fill="#257de0"/>
+<text x="446.3" y="376.0" font-size="12" fill="#191919" font-weight="600" text-anchor="start">163</text>
+<text x="126.0" y="398.0" font-size="12" fill="#191919" font-weight="400" text-anchor="end">SemiBin2</text>
+<path d="M136.0,386.0 h188.3 a4.0,4.0 0 0 1 4.0,4.0 v6.0 a4.0,4.0 0 0 1 -4.0,4.0 h-188.3 z" fill="#8f8f8f"/>
+<text x="334.3" y="398.0" font-size="12" fill="#191919" font-weight="400" text-anchor="start">103</text>
+<text x="126.0" y="420.0" font-size="12" fill="#191919" font-weight="400" text-anchor="end">VAMB</text>
+<path d="M136.0,408.0 h147.2 a4.0,4.0 0 0 1 4.0,4.0 v6.0 a4.0,4.0 0 0 1 -4.0,4.0 h-147.2 z" fill="#8f8f8f"/>
+<text x="293.2" y="420.0" font-size="12" fill="#191919" font-weight="400" text-anchor="start">81</text>
+<text x="126.0" y="442.0" font-size="12" fill="#191919" font-weight="400" text-anchor="end">MetaBAT2</text>
+<path d="M136.0,430.0 h108.0 a4.0,4.0 0 0 1 4.0,4.0 v6.0 a4.0,4.0 0 0 1 -4.0,4.0 h-108.0 z" fill="#8f8f8f"/>
+<text x="254.0" y="442.0" font-size="12" fill="#191919" font-weight="400" text-anchor="start">60</text>
+<text x="24" y="482.0" font-size="13" fill="#191919" font-weight="600">CAMI II Gastrointestinal<tspan font-size="12" font-weight="400" fill="#666666" dx="10">scored against truth</tspan></text>
+<text x="126.0" y="506.0" font-size="12" fill="#191919" font-weight="600" text-anchor="end">CloverBin</text>
+<path d="M136.0,494.0 h354.4 a4.0,4.0 0 0 1 4.0,4.0 v6.0 a4.0,4.0 0 0 1 -4.0,4.0 h-354.4 z" fill="#257de0"/>
+<text x="500.4" y="506.0" font-size="12" fill="#191919" font-weight="600" text-anchor="start">192</text>
+<text x="126.0" y="528.0" font-size="12" fill="#191919" font-weight="400" text-anchor="end">SemiBin2</text>
+<path d="M136.0,516.0 h281.6 a4.0,4.0 0 0 1 4.0,4.0 v6.0 a4.0,4.0 0 0 1 -4.0,4.0 h-281.6 z" fill="#8f8f8f"/>
+<text x="427.6" y="528.0" font-size="12" fill="#191919" font-weight="400" text-anchor="start">153</text>
+<text x="126.0" y="550.0" font-size="12" fill="#191919" font-weight="400" text-anchor="end">VAMB</text>
+<path d="M136.0,538.0 h229.3 a4.0,4.0 0 0 1 4.0,4.0 v6.0 a4.0,4.0 0 0 1 -4.0,4.0 h-229.3 z" fill="#8f8f8f"/>
+<text x="375.3" y="550.0" font-size="12" fill="#191919" font-weight="400" text-anchor="start">125</text>
+<text x="126.0" y="572.0" font-size="12" fill="#191919" font-weight="400" text-anchor="end">MetaBAT2</text>
+<path d="M136.0,560.0 h203.2 a4.0,4.0 0 0 1 4.0,4.0 v6.0 a4.0,4.0 0 0 1 -4.0,4.0 h-203.2 z" fill="#8f8f8f"/>
+<text x="349.2" y="572.0" font-size="12" fill="#191919" font-weight="400" text-anchor="start">111</text>
+<text x="24" y="612.0" font-size="13" fill="#191919" font-weight="600">CAMI II Marine<tspan font-size="12" font-weight="400" fill="#666666" dx="10">non-human, scored against truth</tspan></text>
+<text x="126.0" y="636.0" font-size="12" fill="#191919" font-weight="600" text-anchor="end">CloverBin</text>
+<path d="M136.0,624.0 h522.4 a4.0,4.0 0 0 1 4.0,4.0 v6.0 a4.0,4.0 0 0 1 -4.0,4.0 h-522.4 z" fill="#257de0"/>
+<text x="668.4" y="636.0" font-size="12" fill="#191919" font-weight="600" text-anchor="start">282</text>
+<text x="126.0" y="658.0" font-size="12" fill="#191919" font-weight="400" text-anchor="end">SemiBin2</text>
+<path d="M136.0,646.0 h223.7 a4.0,4.0 0 0 1 4.0,4.0 v6.0 a4.0,4.0 0 0 1 -4.0,4.0 h-223.7 z" fill="#8f8f8f"/>
+<text x="369.7" y="658.0" font-size="12" fill="#191919" font-weight="400" text-anchor="start">122</text>
+<text x="126.0" y="680.0" font-size="12" fill="#191919" font-weight="400" text-anchor="end">VAMB</text>
+<text x="138.0" y="680.0" font-size="12" fill="#666666" font-weight="400" text-anchor="start" font-style="italic">not run</text>
+<text x="126.0" y="702.0" font-size="12" fill="#191919" font-weight="400" text-anchor="end">MetaBAT2</text>
+<text x="138.0" y="702.0" font-size="12" fill="#666666" font-weight="400" text-anchor="start" font-style="italic">not run</text>
+<text x="136.0" y="736.0" font-size="11" fill="#666666" font-weight="400" text-anchor="middle">0</text>
+<text x="229.3" y="736.0" font-size="11" fill="#666666" font-weight="400" text-anchor="middle">50</text>
+<text x="322.7" y="736.0" font-size="11" fill="#666666" font-weight="400" text-anchor="middle">100</text>
+<text x="416.0" y="736.0" font-size="11" fill="#666666" font-weight="400" text-anchor="middle">150</text>
+<text x="509.3" y="736.0" font-size="11" fill="#666666" font-weight="400" text-anchor="middle">200</text>
+<text x="602.7" y="736.0" font-size="11" fill="#666666" font-weight="400" text-anchor="middle">250</text>
+<text x="696.0" y="736.0" font-size="11" fill="#666666" font-weight="400" text-anchor="middle">300</text>
+<text x="416.0" y="754.0" font-size="11" fill="#666666" font-weight="400" text-anchor="middle">near-complete genomes</text>
+</svg>

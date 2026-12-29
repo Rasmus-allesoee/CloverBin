@@ -9,9 +9,9 @@ that penalty.
 
 Inputs:
 - contig lengths (bp);
-- marker copy counts per contig (contigs x families, from `binner.markers`);
+- marker copy counts per contig (contigs x families, from `cloverbin.markers`);
 - the kNN graph's undirected edges (u, v) and their squared feature distances d
-  (`binner.graph.knn_edges`);
+  (`cloverbin.graph.knn_edges`);
 - the length floor `min_bp` for a long contig;
 - the tolerance `max_duplicated` (E053).
 

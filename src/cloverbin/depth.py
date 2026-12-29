@@ -12,7 +12,7 @@ This module makes both from SAM with secondary alignments, with ties by alignmen
 (the AS tag), so stock tools suffice:
 
     strobealign -p -U -N -1 --st 1.0 -M 100 concat.fa reads.fq.gz \\
-        | binner depth sample --name S0 --out-prefix depth/S0
+        | cloverbin depth sample --name S0 --out-prefix depth/S0
 
 Stage 1, `sam_classes`: SAM -> equivalence classes.
 - A template's records must be consecutive (same QNAME), as mappers write them.
@@ -1052,7 +1052,7 @@ def write_sample_halves(path: str | Path, names: Sequence[str], name: str,
 
 
 def merge_halves(paths: Sequence[str | Path], out_path: str | Path) -> list[str]:
-    """Merge sample halves files into one split depth table (`binner.encoder`'s input).
+    """Merge sample halves files into one split depth table (`cloverbin.encoder`'s input).
 
     Columns: `contig_id`, then each sample's `<name>_h1`, `<name>_h2`, in the files' order.
     Every file must list the same contigs in the same order.
@@ -1143,7 +1143,7 @@ def merge_tables(paths: Sequence[str | Path], out_path: str | Path) -> list[str]
 def run_sample(stream: BinaryIO, name: str, out_prefix: str | Path, separator: str | None,
                max_iterations: int = 1000, tolerance: float = 1e-6,
                threads: int | None = None, halves: bool = False) -> dict:  # fmt: skip
-    """`binner depth sample`: SAM -> classes file, sample depth file and statistics.
+    """`cloverbin depth sample`: SAM -> classes file, sample depth file and statistics.
 
     With `halves`, also PREFIX.halves.tsv.gz (each contig's two halves' plain depth, E072).
     """

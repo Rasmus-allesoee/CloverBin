@@ -1,10 +1,10 @@
 # The reference-assisted mode (D049, 2026-12-18; D060, 2026-12-25): configs/default.yaml plus
 # E069's taxonomy split and E076's label recruiter. Each finished bin, per sample, keeps its
 # majority genus and its unlabelled contigs; contigs of other genera leave the bin, or become a
-# bin of their own from 200 kb. Then T-rec (binner.taxrecruit) adds unbinned contigs to the
+# bin of their own from 200 kb. Then T-rec (cloverbin.taxrecruit) adds unbinned contigs to the
 # nearest bin of their sample whose majority species they share, unless they repeat its marker
 # genes, its own-sample depth, or its sequence, or most of their neighbours lie elsewhere. It
-# needs a taxa file (`binner run --taxonomy`), for example from Metabuli 1.2.0 with GTDB R226
+# needs a taxa file (`cloverbin run --taxonomy`), for example from Metabuli 1.2.0 with GTDB R226
 # (a 378 GB database). It is opt-in because the reference is large; without a taxa file, use
 # configs/default.yaml. A test keeps this file equal to default.yaml apart from these two keys.
 # On the encoder (E076, seed 8): cohort 334 NC against the default's 323, Oral real 79 against 70.
@@ -13,7 +13,7 @@ min_contig_length: 1000        # E071: every contig our encoder embeds (v0's flo
 kmer_k: 4
 kmer_pseudocount: 1.0
 depth_weight: 4.0              # unused with the encoder
-features: encoder              # E072: binner.encoder (needs the card's halves or --split-depth)
+features: encoder              # E072: cloverbin.encoder (needs the card's halves or --split-depth)
 markers: semibin2-107          # declared reference: SemiBin2 2.6.1 marker.hmm
 marker_min_hmm_coverage: 0.5   # E045's evidence rule
 knn_k: 100                     # COMEBin's max_edges
@@ -32,7 +32,7 @@ dastool_tie_break: misfit        # E061 S4, joined in E062: exact score ties to 
 min_bin_bp: 200000
 multisplit: split-and-cluster    # E051: graph, Leiden grid and selection per sample
 long_groups_tolerances: [0, 4]   # E053: strict groups and groups tolerating 4 duplicated families
-recruit: learned                 # E063: fusion, then the learned recruiter (binner.learned)
+recruit: learned                 # E063: fusion, then the learned recruiter (cloverbin.learned)
 recruit_min_contig_length: 500   # contigs read below min_contig_length only to recruit them
 recruit_alpha: 0.02              # the likelihood recruiter's (unused with the learned one)
 recruit_tau: 0.25                # weight of 4-mer composition against depth (the gates' test)

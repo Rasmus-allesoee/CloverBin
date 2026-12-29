@@ -11,9 +11,9 @@ from test_pipeline_v0 import small
 
 from binbench.metrics import evaluate
 from binbench.truth import load_truth
-from binner.cli import main as binner_main
-from binner.pipeline import Config, run
-from binner.taxonomy import (
+from cloverbin.cli import main as cloverbin_main
+from cloverbin.pipeline import Config, run
+from cloverbin.taxonomy import (
     metabuli_taxa,
     piece_labels,
     read_taxa,
@@ -234,7 +234,7 @@ def test_taxonomy_split_divides_a_bin_whose_contigs_carry_two_labels(
 def test_binner_taxa_cli_writes_a_taxa_file(tmp_path, capsys):
     path = tmp_path / "skin_classifications.tsv"
     path.write_text(HEADER + f"1\tc1\t1\t5000\t0.9\t0\tspecies\t{CUTI}\t1:9 \n")
-    assert binner_main(["taxa", "--metabuli", str(path), "--out", str(tmp_path / "t.tsv")]) == 0
+    assert cloverbin_main(["taxa", "--metabuli", str(path), "--out", str(tmp_path / "t.tsv")]) == 0
     assert "1 contigs" in capsys.readouterr().out
     for rank in ("family", "genus", "species"):
         assert read_taxa(tmp_path / "t.tsv", ["c1"], rank).tolist() == [0]

@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="828" viewBox="0 0 760 828" font-family="-apple-system, 'Helvetica Neue', Helvetica, Arial, sans-serif" role="img" aria-label="How CloverBin works">
+<title>How CloverBin works</title>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="24.0" y="26.0" font-size="17" fill="#191919" font-weight="600" text-anchor="start">How CloverBin works</text>
+<text x="24.0" y="46.0" font-size="12" fill="#666666" font-weight="400" text-anchor="start">Each sample keeps its own bins; the samples help each other through depth and through overlapping contigs.</text>
+<rect x="24.0" y="74.0" width="344.0" height="46.0" rx="8" fill="#f2f2f2"/>
+<text x="40.0" y="94.0" font-size="13" fill="#191919" font-weight="600" text-anchor="start">Assemblies</text>
+<text x="40.0" y="110.0" font-size="12" fill="#666666" font-weight="400" text-anchor="start">one FASTA per sample</text>
+<rect x="392.0" y="74.0" width="344.0" height="46.0" rx="8" fill="#f2f2f2"/>
+<text x="408.0" y="94.0" font-size="13" fill="#191919" font-weight="600" text-anchor="start">Reads</text>
+<text x="408.0" y="110.0" font-size="12" fill="#666666" font-weight="400" text-anchor="start">one FASTQ set per sample</text>
+<line x1="196.0" y1="120.0" x2="196.0" y2="144.0" stroke="#666666" stroke-width="1.5"/>
+<path d="M191.0,142.0 L196.0,150.0 L201.0,142.0 z" fill="#666666"/>
+<line x1="564.0" y1="120.0" x2="564.0" y2="144.0" stroke="#666666" stroke-width="1.5"/>
+<path d="M559.0,142.0 L564.0,150.0 L569.0,142.0 z" fill="#666666"/>
+<rect x="24.0" y="150.0" width="344.0" height="62.0" rx="8" fill="#f2f2f2"/>
+<text x="40.0" y="171.0" font-size="13" fill="#191919" font-weight="600" text-anchor="start">cloverbin contigs</text>
+<text x="40.0" y="188.0" font-size="12" fill="#666666" font-weight="400" text-anchor="start">joins the assemblies into one FASTA</text>
+<text x="40.0" y="204.0" font-size="12" fill="#666666" font-weight="400" text-anchor="start">with sample-prefixed contig ids</text>
+<rect x="392.0" y="150.0" width="344.0" height="62.0" rx="8" fill="#f2f2f2"/>
+<text x="408.0" y="171.0" font-size="13" fill="#191919" font-weight="600" text-anchor="start">strobealign  →  cloverbin depth</text>
+<text x="408.0" y="188.0" font-size="12" fill="#666666" font-weight="400" text-anchor="start">maps every sample's reads to all contigs;</text>
+<text x="408.0" y="204.0" font-size="12" fill="#666666" font-weight="400" text-anchor="start">depth per contig and per contig half</text>
+<line x1="380.0" y1="212.0" x2="380.0" y2="236.0" stroke="#666666" stroke-width="1.5"/>
+<path d="M375.0,234.0 L380.0,242.0 L385.0,234.0 z" fill="#666666"/>
+<rect x="24.0" y="242.0" width="712.0" height="360.0" rx="8" fill="#f7f9fc" stroke="#c9d7ea" stroke-width="1.5"/>
+<text x="44.0" y="268.0" font-size="14" fill="#191919" font-weight="600" text-anchor="start">cloverbin run</text>
+<text x="156.0" y="268.0" font-size="12" fill="#666666" font-weight="400" text-anchor="start">per sample, all samples in one run</text>
+<circle cx="60" cy="302" r="12" fill="#257de0"/>
+<text x="60.0" y="306.5" font-size="12" fill="#ffffff" font-weight="600" text-anchor="middle">1</text>
+<text x="84" y="299.0" font-size="13" font-weight="600"><tspan fill="#257de0">C</tspan><tspan fill="#191919">ontrastive </tspan><tspan fill="#257de0">L</tspan><tspan fill="#191919">earning</tspan></text>
+<text x="84.0" y="316.0" font-size="12" fill="#666666" font-weight="400" text-anchor="start">Two small networks per sample embed each contig from its 4-mers and the depth of its two halves</text>
+<text x="84.0" y="331.0" font-size="12" fill="#666666" font-weight="400" text-anchor="start">(in-batch negatives, augmented views)</text>
+<circle cx="60" cy="354" r="12" fill="#8f8f8f"/>
+<text x="60.0" y="358.5" font-size="12" fill="#ffffff" font-weight="600" text-anchor="middle">2</text>
+<text x="84" y="351.0" font-size="13" font-weight="600"><tspan fill="#191919">Marker genes</tspan></text>
+<text x="84.0" y="368.0" font-size="12" fill="#666666" font-weight="400" text-anchor="start">107 single-copy genes (pyrodigal + pyhmmer) score each candidate's completeness and contamination</text>
+<circle cx="60" cy="406" r="12" fill="#8f8f8f"/>
+<text x="60.0" y="410.5" font-size="12" fill="#ffffff" font-weight="600" text-anchor="middle">3</text>
+<text x="84" y="403.0" font-size="13" font-weight="600"><tspan fill="#191919">Candidate bins</tspan></text>
+<text x="84.0" y="420.0" font-size="12" fill="#666666" font-weight="400" text-anchor="start">kNN graphs of the embedding, clustered with Leiden at many resolutions, per sample and network</text>
+<circle cx="60" cy="458" r="12" fill="#8f8f8f"/>
+<text x="60.0" y="462.5" font-size="12" fill="#ffffff" font-weight="600" text-anchor="middle">4</text>
+<text x="84" y="455.0" font-size="13" font-weight="600"><tspan fill="#191919">Selection</tspan></text>
+<text x="84.0" y="472.0" font-size="12" fill="#666666" font-weight="400" text-anchor="start">DAS Tool-style scoring keeps the best non-overlapping bins by marker quality</text>
+<circle cx="60" cy="510" r="12" fill="#257de0"/>
+<text x="60.0" y="514.5" font-size="12" fill="#ffffff" font-weight="600" text-anchor="middle">5</text>
+<text x="84" y="507.0" font-size="13" font-weight="600"><tspan fill="#257de0">R</tspan><tspan fill="#191919">ecruitment</tspan></text>
+<text x="84.0" y="524.0" font-size="12" fill="#666666" font-weight="400" text-anchor="start">A classifier trained on the run's own bins adds left-over contigs, down to 500 bp</text>
+<circle cx="60" cy="562" r="12" fill="#257de0"/>
+<text x="60.0" y="566.5" font-size="12" fill="#ffffff" font-weight="600" text-anchor="middle">6</text>
+<text x="84" y="559.0" font-size="13" font-weight="600"><tspan fill="#257de0">OVE</tspan><tspan fill="#191919">rlap-linked co-assembly</tspan></text>
+<text x="84.0" y="576.0" font-size="12" fill="#666666" font-weight="400" text-anchor="start">Contigs of all samples are joined along overlaps into pieces and binned again; each sample keeps the</text>
+<text x="84.0" y="591.0" font-size="12" fill="#666666" font-weight="400" text-anchor="start">better version of each genome</text>
+<line x1="380.0" y1="602.0" x2="380.0" y2="624.0" stroke="#666666" stroke-width="1.5"/>
+<path d="M375.0,622.0 L380.0,630.0 L385.0,622.0 z" fill="#666666"/>
+<rect x="24.0" y="630.0" width="344.0" height="62.0" rx="8" fill="#ffffff" stroke="#9c9c9c" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="40.0" y="651.0" font-size="13" fill="#191919" font-weight="600" text-anchor="start">Taxonomy mode  (--config taxonomy)</text>
+<text x="40.0" y="668.0" font-size="12" fill="#666666" font-weight="400" text-anchor="start">Metabuli labels (GTDB) add species candidates,</text>
+<text x="40.0" y="684.0" font-size="12" fill="#666666" font-weight="400" text-anchor="start">split bins that mix genera, recruit by label</text>
+<rect x="392.0" y="630.0" width="344.0" height="62.0" rx="8" fill="#ffffff" stroke="#9c9c9c" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="408.0" y="651.0" font-size="13" fill="#191919" font-weight="600" text-anchor="start">Reassembly  (--reassemble)</text>
+<text x="408.0" y="668.0" font-size="12" fill="#666666" font-weight="400" text-anchor="start">SPAdes rebuilds each bin from its own</text>
+<text x="408.0" y="684.0" font-size="12" fill="#666666" font-weight="400" text-anchor="start">sample's reads</text>
+<text x="380.0" y="710.0" font-size="11" fill="#666666" font-weight="400" text-anchor="middle" font-style="italic">optional</text>
+<line x1="380.0" y1="716.0" x2="380.0" y2="736.0" stroke="#666666" stroke-width="1.5"/>
+<path d="M375.0,734.0 L380.0,742.0 L385.0,734.0 z" fill="#666666"/>
+<rect x="24.0" y="742.0" width="712.0" height="46.0" rx="8" fill="#eaf2fc"/>
+<text x="40.0" y="762.0" font-size="13" fill="#191919" font-weight="600" text-anchor="start">Bins</text>
+<text x="40.0" y="778.0" font-size="12" fill="#666666" font-weight="400" text-anchor="start">bins.tsv and one FASTA per bin and sample (bins/&lt;sample&gt;_&lt;bin&gt;.fa), ready for CheckM2 or GTDB-Tk</text>
+<text x="736" y="814.0" font-size="11" fill="#666666" text-anchor="end">The name: <tspan fill="#257de0" font-weight="600">C</tspan>ontrastive <tspan fill="#257de0" font-weight="600">L</tspan>earning, <tspan fill="#257de0" font-weight="600">OVE</tspan>rlap-linked co-assembly and <tspan fill="#257de0" font-weight="600">R</tspan>ecruitment</text>
+</svg>

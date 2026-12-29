@@ -1,4 +1,4 @@
-"""Tests for binner.encoder (E072): inputs, training determinism, samples apart, v0's stage."""
+"""Tests for cloverbin.encoder (E072): inputs, training determinism, samples apart, v0's stage."""
 
 from __future__ import annotations
 
@@ -7,8 +7,8 @@ import json
 import numpy as np
 import pytest
 
-from binner.encoder import EncoderParams, embed, must_link_threshold, read_split_depth
-from binner.pipeline import Config, run
+from cloverbin.encoder import EncoderParams, embed, must_link_threshold, read_split_depth
+from cloverbin.pipeline import Config, run
 
 FAST = EncoderParams(epochs=2, max_negatives=600, batch_size=32, train_min_length=1000,
                      must_link_min_length=1000)  # fmt: skip
@@ -94,7 +94,7 @@ def test_read_split_depth_checks_pairs(tmp_path):
 
 def write_split_depth(depth_path, out):
     """A split depth table whose halves equal the depth table's plain columns."""
-    from binner.io import read_depth
+    from cloverbin.io import read_depth
 
     table = read_depth(depth_path)
     cols = [c for c in table.samples if not c.endswith("_asm_em")]
@@ -156,7 +156,7 @@ def test_cache_reuses_finished_trainings(tmp_path):
 
 
 def test_a_resumed_training_equals_an_uninterrupted_one(tmp_path):
-    from binner.encoder import _inputs, _train_and_embed
+    from cloverbin.encoder import _inputs, _train_and_embed
 
     seqs, h1, h2, _ = community(5, samples=1)
     whole, trains, halves, _ = _inputs(seqs, h1, h2, FAST)
@@ -181,7 +181,7 @@ def test_cache_keys_of_earlier_trainings_stay_the_same():
 
     import torch
 
-    from binner.encoder import ADDED_DEFAULTS, _inputs, training_key
+    from cloverbin.encoder import ADDED_DEFAULTS, _inputs, training_key
 
     seqs, h1, h2, _ = community(6, samples=1)
     whole, trains, halves, _ = _inputs(seqs, h1, h2, FAST)
@@ -213,7 +213,7 @@ def test_new_settings_are_checked():
 
 
 def test_ntxent_training_is_deterministic_normalised_and_resumable(tmp_path):
-    from binner.encoder import _inputs, _train_ntxent
+    from cloverbin.encoder import _inputs, _train_ntxent
 
     seqs, h1, h2, samples = community(7)
     x, stats = embed(seqs, h1, h2, samples, ("S1", "S2"), NTX, threads=1, depth_names=["a", "S1",
@@ -271,7 +271,7 @@ def test_fragments_are_checked():
 
 
 def test_fragment_bank_lengths_and_depth():
-    from binner.encoder import _fragments
+    from cloverbin.encoder import _fragments
 
     seqs, h1, h2, samples = community(9, samples=1)
     kmers, depth, flen, scale = _fragments(seqs, h1, h2, FRG)
@@ -291,7 +291,7 @@ def test_fragment_bank_lengths_and_depth():
 
 
 def test_ntxent_with_fragments_is_deterministic_and_keyed_apart(tmp_path):
-    from binner.encoder import _inputs, training_key
+    from cloverbin.encoder import _inputs, training_key
 
     seqs, h1, h2, samples = community(10)
     names = ["a", "S1", "S2"]

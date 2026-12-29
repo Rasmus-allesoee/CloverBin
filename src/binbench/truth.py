@@ -1,6 +1,6 @@
 """Ground truth: which genome each contig comes from.
 
-Only the benchmark harness may read truth. The product package `binner` must never
+Only the benchmark harness may read truth. The product package `cloverbin` must never
 import this module (a test enforces it).
 
 Two file formats are accepted:

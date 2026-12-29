@@ -1,6 +1,6 @@
 """Cross-sample linking (E065) and v0's pooled pass.
 
-`binner.link` is checked against brute force on small simulated assemblies, then v0 on
+`cloverbin.link` is checked against brute force on small simulated assemblies, then v0 on
 samples that each hold only fragments of a genome, which no single sample can bin.
 """
 
@@ -12,9 +12,9 @@ import numpy as np
 import pytest
 from synthetic_genes import flank, gene, protein, revcomp, write_panel
 
-from binner import link as L
-from binner.pipeline import Config, run
-from binner.pooled import join
+from cloverbin import link as L
+from cloverbin.pipeline import Config, run
+from cloverbin.pooled import join
 
 
 def rng_genome(rng, n):
@@ -314,7 +314,7 @@ def share(binning, community, genome):
 def test_pooled_pass_bins_a_genome_no_sample_holds(shallow_community, monkeypatch, tmp_path):
     from types import MappingProxyType
 
-    from binner import markers
+    from cloverbin import markers
 
     c = shallow_community
     monkeypatch.setattr(markers, "PANELS", MappingProxyType({"test-panel": c["panel"]}))
@@ -350,8 +350,8 @@ def test_taxonomy_mode_runs_in_the_pooled_pass(shallow_community, monkeypatch, t
     # E069: the pass's pieces take their contigs' labels; before, this config failed.
     from types import MappingProxyType
 
-    from binner import markers
-    from binner.taxonomy import write_taxa
+    from cloverbin import markers
+    from cloverbin.taxonomy import write_taxa
 
     c = shallow_community
     monkeypatch.setattr(markers, "PANELS", MappingProxyType({"test-panel": c["panel"]}))

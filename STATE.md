@@ -24,32 +24,23 @@ human dataset** (`experiments/E078-m3-milestone/`; every number below is in `res
   122), +33 NC in the taxonomy mode. It stays an option (D061, D064).
 - *Cost:* seven jobs, 31.3 VM-hours on c3d-highmem-16 Spot, about $9.
 
-## v1.0 release: branch `release-v1` (pushed; not merged)
+## v1.0.0: CloverBin (D065)
 
-Done there: Apple Silicon environments (osx-arm64; PyTorch 2.13 `cpu_generic`); `binner refs`
-downloads the marker HMMs (pinned SemiBin commit); the package declares its libraries for pip;
-presets (`binner run` uses the default config unless `--config` names a file or `taxonomy`;
-`--reassemble` switches on reassembly); `binner contigs` joins per-sample assemblies. Checks pass
-(263 passed). Main's 7d69355 and the E078 write-up still need merging into it.
+The owner named the tool **CloverBin** (Contrastive Learning, OVErlap-linked co-assembly,
+Recruitment); licence MIT. Package and CLI `cloverbin` (`src/cloverbin`, `$CLOVERBIN_REFS`);
+the harness stays in the repository (`pixi run binbench`, never shipped). `cloverbin run` now
+writes one FASTA per bin and sample (`bins/<sample>_<bin>.fa`, as the harness scores bins;
+`--no-fasta` skips). README rewritten with figures
+from the run log (`docs/figures/make_figures.py --png`), CITATION.cff, CHANGELOG.md, and a PyPI
+workflow (`.github/workflows/release.yml`, trusted publishing).
 
-**Waiting on the owner:**
-- *The package name:* `binner` is taken on PyPI by an unrelated package (Bioconda and
-  conda-forge are free).
-- *The license:* MIT (as SemiBin2 and VAMB) recommended; GPL-3.0 the alternative (pyrodigal and
-  leidenalg are GPL-3.0 libraries we import; SPAdes is an external program).
-
-**Then:** rename if needed, LICENSE, version 1.0.0, README (install with pixi, pip and Bioconda;
-quick start: `binner contigs` → strobealign → `binner depth sample --halves` → `binner depth
-merge` → `binner refs` → `binner run`; E078's results; runtimes; limitations; marker HMM
-attribution: SemiBin, Pfam, TIGRFAM), tag, GitHub release, PyPI, a Bioconda recipe. PyPI and
-Bioconda are approved (2026-12-28). Test the quick start end to end on real reads, ideally on
-the owner's Apple Silicon Mac after 2027-01-05.
+RELEASE_STATUS
 
 ## Configs
 
 - **`configs/default.yaml` (D062):** v0 on `features: encoder` (NT-Xent, two members pooled,
   400 epochs, augmentation, `encoder_fragments: 4`); Leiden [1, 5, 10, 30, 50]; the pooled pass;
-  `recruit: learned`. Needs split depth (`binner depth sample --halves`).
+  `recruit: learned`. Needs split depth (`cloverbin depth sample --halves`).
 - **`configs/taxonomy.yaml`:** the default plus `taxonomy_split: genus`, `taxonomy_recruit: true`;
   needs a taxa file (Metabuli + GTDB R226). `configs/e078-taxonomy-reasm.yaml` adds
   `reassemble: own`.

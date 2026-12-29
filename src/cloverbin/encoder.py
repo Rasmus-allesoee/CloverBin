@@ -10,7 +10,7 @@ Inputs.
 - The eligible contigs' sequences, and each contig's sample (v0's multi-split index; one
   sample without a separator).
 - Split depth: each contig's two halves' depth in every sample (`read_split_depth`; made by
-  `binner depth sample --halves`). The halves are the first `len // 2` bases and the rest.
+  `cloverbin depth sample --halves`). The halves are the first `len // 2` bases and the rest.
 - `EncoderParams`.
 
 Model and training, per sample (or once for all samples with `joint`):
@@ -78,7 +78,7 @@ from pathlib import Path
 
 import numpy as np
 
-from binner.features.composition import kmer_frequencies
+from cloverbin.features.composition import kmer_frequencies
 
 PSEUDO = 1e-5
 EMBEDDING_DIM = 100
@@ -150,7 +150,7 @@ def read_split_depth(path, ids) -> tuple[np.ndarray, np.ndarray, list[str]]:
     The table is a depth table (`contig_id` then columns) whose columns come in pairs
     `<sample>_h1`, `<sample>_h2`. Returns (h1, h2, sample names), h1 and h2 n x samples.
     """
-    from binner.io import read_depth
+    from cloverbin.io import read_depth
 
     table = read_depth(path)
     cols = list(table.samples)

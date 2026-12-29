@@ -1,6 +1,6 @@
-"""Named configs that ship with the package, so `binner run` works without the repository.
+"""Named configs that ship with the package, so `cloverbin run` works without the repository.
 
-Purpose: `binner run --config default` (also the choice when --config is left out) and
+Purpose: `cloverbin run --config default` (also the choice when --config is left out) and
 `--config taxonomy` must give an installed user the released configurations.
 
 Inputs: a preset name. The YAML files here are links to `configs/default.yaml` (the

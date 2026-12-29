@@ -1,4 +1,4 @@
-"""Tests for binner.depth: SAM -> classes, classes files, per-assembly EM, tables, CLI."""
+"""Tests for cloverbin.depth: SAM -> classes, classes files, per-assembly EM, tables, CLI."""
 
 from __future__ import annotations
 
@@ -9,8 +9,8 @@ import itertools
 import numpy as np
 import pytest
 
-from binner.cli import main
-from binner.depth import (
+from cloverbin.cli import main
+from cloverbin.depth import (
     Classes,
     assembly_codes,
     depth_columns,
@@ -260,7 +260,7 @@ def test_cli_sample_and_merge(tmp_path, monkeypatch):
     lines = table.read_text().splitlines()
     assert lines[0] == "contig_id\tS0\tS1\tS0_asm_em\tS1_asm_em"
     assert len(lines) == 5 and lines[1].startswith("S0C0\t")
-    from binner.io import read_depth
+    from cloverbin.io import read_depth
 
     assert read_depth(table).values.shape == (4, 4)
 
@@ -319,7 +319,7 @@ def test_cli_halves_and_merge(tmp_path):
     table = tmp_path / "split.tsv.gz"
     assert main(["depth", "merge", "--halves", "--out", str(table), str(halves),
                  str(tmp_path / "out" / "S1.halves.tsv.gz")]) == 0  # fmt: skip
-    from binner.encoder import read_split_depth
+    from cloverbin.encoder import read_split_depth
 
     h1, h2, names = read_split_depth(table, ["S1C1", "S0C0"])
     assert names == ["S0", "S1"]

@@ -5,7 +5,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from binner.graph import LeidenRun, knn, knn_edges, leiden_grid, leiden_workers
+from cloverbin.graph import LeidenRun, knn, knn_edges, leiden_grid, leiden_workers
 
 
 def blobs(n_per: int = 60, dim: int = 5, seed: int = 0) -> tuple[np.ndarray, np.ndarray]:

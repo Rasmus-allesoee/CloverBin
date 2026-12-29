@@ -64,7 +64,7 @@ def _score(
     """
     import os
 
-    from binner.io import read_bins  # the harness may use product I/O; never the reverse
+    from cloverbin.io import read_bins  # the harness may use product I/O; never the reverse
 
     def setting(name: str, protocol_key: str, default):
         value = getattr(args, name)
@@ -157,7 +157,7 @@ def cmd_datasets(args) -> int:
 def cmd_eval(args) -> int:
     if args.truth:
         truth = load_truth(args.truth, genome_sizes=args.genome_sizes)
-        from binner.io import read_bins
+        from cloverbin.io import read_bins
 
         reports = evaluate_universes(
             read_bins(args.bins),
@@ -185,7 +185,7 @@ def cmd_eval(args) -> int:
 def cmd_run(args) -> int:
     import os
 
-    from binner.pipeline import Config, run, sha256_file
+    from cloverbin.pipeline import Config, run, sha256_file
 
     ds = _dataset(load_registry(), args.dataset)
     git = git_state()
@@ -196,7 +196,7 @@ def cmd_run(args) -> int:
     depth = ds.path("depth") if "depth" in ds.files else None
     depth_override = None
     if args.depth:  # an experiment's depth table in place of the card's (E057), logged
-        from binner.pipeline import sha256_file
+        from cloverbin.pipeline import sha256_file
 
         depth = Path(args.depth)
         depth_override = {"path": str(depth), "sha256": sha256_file(depth)}
@@ -205,7 +205,7 @@ def cmd_run(args) -> int:
     taxonomy_override = None
     if config.uses_taxonomy():
         if args.taxonomy:  # another taxa file (a classifier or an oracle, E069), logged
-            from binner.pipeline import sha256_file
+            from cloverbin.pipeline import sha256_file
 
             taxonomy = Path(args.taxonomy)
             taxonomy_override = {"path": str(taxonomy), "sha256": sha256_file(taxonomy)}
@@ -217,12 +217,12 @@ def cmd_run(args) -> int:
         raise SystemExit("--taxonomy needs a v0 config that uses taxonomy")
     features = None  # an encoder's vectors for features: file (E071), logged with its sha256
     if args.features:
-        from binner.pipeline import sha256_file
+        from cloverbin.pipeline import sha256_file
 
         features = {"path": args.features, "sha256": sha256_file(args.features)}
     split_depth = None  # the split depth table of features: encoder (E072), logged
     if config.method == "v0" and config.features == "encoder":
-        from binner.pipeline import sha256_file
+        from cloverbin.pipeline import sha256_file
 
         if args.split_depth:
             path = Path(args.split_depth)
@@ -266,8 +266,8 @@ def cmd_refs(args) -> int:
     comes from.
     """
     from binbench.datasets import repo_root
-    from binner.markers import PANELS, install_reference
-    from binner.pipeline import sha256_file
+    from cloverbin.markers import PANELS, install_reference
+    from cloverbin.pipeline import sha256_file
 
     if args.panel not in PANELS:
         raise SystemExit(f"unknown panel {args.panel!r}; available: {sorted(PANELS)}")

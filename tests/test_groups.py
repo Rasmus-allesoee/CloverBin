@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 from scipy import sparse
 
-from binner.groups import long_contig_groups
+from cloverbin.groups import long_contig_groups
 
 N_FAM = 6
 

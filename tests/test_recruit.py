@@ -1,4 +1,4 @@
-"""Recruitment after selection (binner.recruit, E062): fusion, likelihood recruitment and
+"""Recruitment after selection (cloverbin.recruit, E062): fusion, likelihood recruitment and
 its calibrated rejection, on a synthetic community; and its wiring into v0's config and
 pipeline."""
 
@@ -10,8 +10,8 @@ import numpy as np
 import pytest
 from scipy import sparse
 
-from binner.pipeline import Config, run
-from binner.recruit import RecruitParams, band_of, recruit
+from cloverbin.pipeline import Config, run
+from cloverbin.recruit import RecruitParams, band_of, recruit
 
 # genome: (GC fraction, depth per sample in reads-per-bp units)
 GENOMES = {"A": (0.36, (8.0, 2.0)), "B": (0.52, (2.0, 9.0)), "C": (0.62, (5.0, 5.0))}
@@ -220,8 +220,8 @@ def test_learned_recruiter_takes_short_contigs_and_refuses_the_unbinned_genome()
 
 def test_fragment_views_of_the_shortest_members():
     # With the graph's floor at 500 bp, bins hold members as short as a fragment (E065).
-    from binner import recruit as R
-    from binner.learned import VIEWS, _bank
+    from cloverbin import recruit as R
+    from cloverbin.learned import VIEWS, _bank
 
     rng = np.random.default_rng(0)
     lengths = np.array([500, 501, 900, 4000])
@@ -235,7 +235,7 @@ def test_fragment_views_of_the_shortest_members():
 
 
 def test_softmax_training_learns_separable_classes():
-    from binner.learned import predict, train
+    from cloverbin.learned import predict, train
 
     rng = np.random.default_rng(0)
     y = rng.integers(0, 3, 20000)

@@ -1,13 +1,28 @@
 [build-system]
-requires = ["setuptools>=69"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "binner"
-version = "0.1.0.dev0"
-description = "A metagenomic genome binner for human-associated microbiomes, with its benchmark harness"
+name = "cloverbin"
+version = "1.0.0"
+description = "Metagenomic genome binning with contrastive learning, overlap-linked co-assembly and recruitment"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Rasmus" }]
 requires-python = ">=3.11"
+keywords = ["metagenomics", "binning", "metagenome-assembled genomes", "MAG", "contrastive learning"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Console",
+    "Intended Audience :: Science/Research",
+    "Operating System :: MacOS",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Bio-Informatics",
+]
 # The packages binning imports. Read mapping (strobealign), the taxonomy mode's recruiter
 # (minimap2) and reassembly (SPAdes) also need programs pip cannot install: see the README.
 dependencies = [
@@ -23,18 +38,28 @@ dependencies = [
     "torch>=2.4",
 ]
 
-[project.scripts]
-binner = "binner.cli:main"
-binbench = "binbench.cli:main"
+[project.urls]
+Homepage = "https://github.com/Rasmus-allesoee/binner"
+Documentation = "https://github.com/Rasmus-allesoee/binner#readme"
+Source = "https://github.com/Rasmus-allesoee/binner"
+Issues = "https://github.com/Rasmus-allesoee/binner/issues"
+Changelog = "https://github.com/Rasmus-allesoee/binner/blob/main/CHANGELOG.md"
 
+[project.scripts]
+cloverbin = "cloverbin.cli:main"
+
+# Only the binner ships. The benchmark harness (src/binbench) stays in the repository: pixi puts
+# src on PYTHONPATH (pixi.toml, [activation.env]) and `pixi run binbench` runs it.
 [tool.setuptools.packages.find]
 where = ["src"]
+include = ["cloverbin*"]
 
 [tool.setuptools.package-data]
-binner = ["presets/*.yaml"]  # links to configs/default.yaml and configs/taxonomy.yaml
+cloverbin = ["presets/*.yaml"]  # links to configs/default.yaml and configs/taxonomy.yaml
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["src"]
 
 [tool.ruff]
 line-length = 100

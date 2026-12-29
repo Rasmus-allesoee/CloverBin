@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from binner.features import abundance_features, canonical_index, kmer_counts, kmer_frequencies
+from cloverbin.features import abundance_features, canonical_index, kmer_counts, kmer_frequencies
 
 
 def revcomp(seq: str) -> str:
@@ -47,7 +47,7 @@ def test_abundance_transforms():
 def test_kmer_count_matrix_equals_row_by_row_counts():
     import numpy as np
 
-    from binner.features import kmer_count_matrix, kmer_counts
+    from cloverbin.features import kmer_count_matrix, kmer_counts
 
     rng = np.random.default_rng(1)
     seqs = ["".join(rng.choice(list("ACGTN"), size=int(n), p=[0.24, 0.24, 0.24, 0.24, 0.04]))

@@ -82,7 +82,7 @@ def test_run_with_another_depth_table_is_logged(workspace, capsys):
     assert binbench_main([*argv, "--label", "other", "--depth", str(other)]) == 0
     card, alt = runs(tmp_path)
     assert card["depth_override"] is None
-    from binner.pipeline import sha256_file
+    from cloverbin.pipeline import sha256_file
 
     assert alt["depth_override"] == {"path": str(other), "sha256": sha256_file(other)}
     assert alt["metrics"]["nc"] == card["metrics"]["nc"]  # the same table, so the same bins

@@ -1,4 +1,4 @@
-"""Per-bin reassembly (binner.reassemble, E077): reads tables, pair selection, the choice."""
+"""Per-bin reassembly (cloverbin.reassemble, E077): reads tables, pair selection, the choice."""
 
 from __future__ import annotations
 
@@ -8,9 +8,9 @@ from pathlib import Path
 
 import pytest
 
-from binner import reassemble as ra
-from binner.io import read_fasta
-from binner.pipeline import Config, run
+from cloverbin import reassemble as ra
+from cloverbin.io import read_fasta
+from cloverbin.pipeline import Config, run
 
 READ = "ACGTTGCAAGCT" * 10  # 120 bp
 
@@ -278,9 +278,9 @@ def test_taxonomy_mode_with_reassembly_runs_both_stages(multisplit_community, mu
 
     import numpy as np
 
-    from binner.io import read_depth
-    from binner.pipeline import v0_features
-    from binner.taxonomy import write_taxa
+    from cloverbin.io import read_depth
+    from cloverbin.pipeline import v0_features
+    from cloverbin.taxonomy import write_taxa
 
     com = multisplit_community
     mapper, assembler = _fakes(com, _truth(com))

@@ -22,7 +22,7 @@ left them, so the order of contigs does not matter, and each contig is tried aga
 nearest piece only.
 
 Inputs: the binning (contig -> bin), the pool (ids, lengths, sample codes, the feature matrix
-and its member count), species labels per pool contig (`binner.taxonomy.read_taxa`, -1 for
+and its member count), species labels per pool contig (`cloverbin.taxonomy.read_taxa`, -1 for
 none), marker copies per pool contig (CSR counts), each pool contig's own-sample depth, and
 the contigs FASTA (read again for test 5). Output: the new binning, stats, and the
 (contig, bin) pairs added. Test 5 needs minimap2 on PATH (the default pixi environment).
@@ -44,7 +44,7 @@ from pathlib import Path
 import numpy as np
 from scipy import sparse
 
-from binner.io import read_fasta
+from cloverbin.io import read_fasta
 
 NEIGHBOURS = 20
 MIN_PIECE_BP = 100_000

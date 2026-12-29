@@ -1,6 +1,6 @@
 """Multi-split binning: candidates never mix samples (E051).
 
-Unit tests for `binner.multisplit`, then method v0 on a two-sample concatenation
+Unit tests for `cloverbin.multisplit`, then method v0 on a two-sample concatenation
 whose genomes gA and gB were assembled in both samples and gC in sample S1 only
 (tests/synthetic_genes.py).
 """
@@ -14,13 +14,14 @@ import pytest
 
 from binbench.metrics import evaluate
 from binbench.truth import load_truth
-from binner.multisplit import (
+from cloverbin.io import read_fasta
+from cloverbin.multisplit import (
     pool_by_sample,
     same_sample_edges,
     sample_index,
     stack_labels,
 )
-from binner.pipeline import Config, load_pool, run
+from cloverbin.pipeline import Config, load_pool, run
 
 SMALL_V0 = dict(
     method="v0",
@@ -52,7 +53,7 @@ def split_report(binning, community):
     return evaluate(binning, load_truth(community["truth"]), split_separator="C")
 
 
-# --- binner.multisplit ---------------------------------------------------------
+# --- cloverbin.multisplit ---------------------------------------------------------
 
 
 def test_sample_index_follows_first_appearance():
@@ -197,11 +198,11 @@ MULTISPLIT_YAML = (
 
 
 def test_binner_cli_takes_a_separator(multisplit_community, multisplit_panel, tmp_path, capsys):
-    from binner.cli import main as binner_main
+    from cloverbin.cli import main as cloverbin_main
 
     cfg = tmp_path / "sc.yaml"
     cfg.write_text(MULTISPLIT_YAML)
-    code = binner_main([
+    code = cloverbin_main([
         "run", "--contigs", str(multisplit_community["contigs"]),
         "--depth", str(multisplit_community["depth"]), "--config", str(cfg),
         "--out", str(tmp_path / "cli"), "--refs", str(multisplit_community["root"]),
@@ -211,6 +212,12 @@ def test_binner_cli_takes_a_separator(multisplit_community, multisplit_panel, tm
     stats = json.loads(capsys.readouterr().out)
     assert stats["multisplit"]["samples"] == ["S1", "S2"] and stats["bins"] == PAIRS
     assert set(stats["peak_memory_mb"]) == {"markers", "features", "graph", "select"}
+    # One FASTA per bin and sample, named and filled by sample.
+    files = sorted((tmp_path / "cli" / "bins").glob("*.fa"))
+    assert files
+    for f in files:
+        sample = f.name.split("_", 1)[0]
+        assert {name.split("C", 1)[0] for name, _ in read_fasta(f)} == {sample}
 
 
 def test_binbench_run_passes_the_cards_separator(
@@ -251,9 +258,9 @@ def test_binbench_run_passes_the_cards_separator(
 
 
 def test_contigs_joins_assemblies_in_sample_blocks(tmp_path, capsys):
-    from binner.cli import main
-    from binner.io import read_fasta
-    from binner.multisplit import sample_index
+    from cloverbin.cli import main
+    from cloverbin.io import read_fasta
+    from cloverbin.multisplit import sample_index
 
     (tmp_path / "a.fa").write_text(">k1\nACGT\n>k2 x\nAC\n")
     (tmp_path / "b.fa").write_text(">k1\nGGGG\n")

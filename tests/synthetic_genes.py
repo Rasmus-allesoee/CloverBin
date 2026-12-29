@@ -14,7 +14,7 @@ import numpy as np
 import pyhmmer
 from pyhmmer.easel import Alphabet, TextSequence
 
-from binner.markers import Panel
+from cloverbin.markers import Panel
 
 AMINO = "ACDEFGHIKLMNPQRSTVWY"
 CODONS = {

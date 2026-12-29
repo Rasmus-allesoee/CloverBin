@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 from scipy import sparse
 
-from binner.select import DasToolParams, dastool, dastool_score, quality
+from cloverbin.select import DasToolParams, dastool, dastool_score, quality
 
 N_FAM = 10
 
@@ -113,7 +113,7 @@ def test_misfit_breaks_exact_score_ties():
     import numpy as np
     from scipy import sparse
 
-    from binner.select import DasToolParams, Misfit, dastool
+    from cloverbin.select import DasToolParams, Misfit, dastool
 
     # Genome A: contigs 0-3 (marker on 0), well connected; contig 4 belongs with 5 (B).
     # X = A complete; Y = A without contig 3 but with foreign contig 4 (larger). Both

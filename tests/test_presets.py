@@ -1,4 +1,4 @@
-"""The presets ship the released configurations, and `binner run` uses them by default."""
+"""The presets ship the released configurations, and `cloverbin run` uses them by default."""
 
 from __future__ import annotations
 
@@ -7,9 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from binner import cli
-from binner.pipeline import Config
-from binner.presets import PRESETS, preset_path
+from cloverbin import cli
+from cloverbin.pipeline import Config
+from cloverbin.presets import PRESETS, preset_path
 
 REPO = Path(__file__).resolve().parents[1]
 
@@ -41,20 +41,20 @@ def captured(monkeypatch):
 
     def fake_run(contigs, depth, config, out, **kwargs):
         seen["config"] = config
-        return type("R", (), {"stats": {"bins": 0}})()
+        return type("R", (), {"stats": {"bins": 0}, "binning": {}})()
 
     monkeypatch.setattr(cli, "run", fake_run)
     return seen
 
 
 def test_run_uses_the_default_preset_without_config(captured, tmp_path):
-    assert cli.main(["run", "--contigs", "c.fna", "--out", str(tmp_path)]) == 0
+    assert cli.main(["run", "--contigs", "c.fna", "--out", str(tmp_path), "--no-fasta"]) == 0
     assert captured["config"] == Config.from_yaml(preset_path("default"))
     assert captured["config"].reassemble == "off"
 
 
 def test_run_takes_a_preset_name_a_file_and_the_reassemble_flag(captured, tmp_path, monkeypatch):
-    argv = ["run", "--contigs", "c.fna", "--out", str(tmp_path)]
+    argv = ["run", "--contigs", "c.fna", "--out", str(tmp_path), "--no-fasta"]
     cli.main([*argv, "--config", "taxonomy", "--reassemble"])
     assert captured["config"].taxonomy_split == "genus"
     assert captured["config"].reassemble == "own"

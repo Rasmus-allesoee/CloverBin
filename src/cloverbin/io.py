@@ -3,6 +3,8 @@
 Inputs are an assembly (FASTA, optionally gzipped) and a depth table (TSV: one
 row per contig, one column per sample). The output is a binning: a TSV mapping
 each binned contig to a bin label. Unbinned contigs are simply absent.
+`write_bin_fastas` also writes each bin's contigs as one FASTA file (`<bin>.fa`, per
+sample with a separator: `<sample>_<bin>.fa`).
 
 `join_assemblies` makes the multi-split input from per-sample assemblies: one FASTA
 whose ids are `<sample><separator><contig id>`, each sample one block.
@@ -11,6 +13,8 @@ whose ids are `<sample><separator><contig id>`, each sample one block.
 from __future__ import annotations
 
 import gzip
+import re
+from collections import OrderedDict
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -64,7 +68,7 @@ def join_assemblies(
     """Write per-sample assemblies as one multi-split FASTA; returns contigs per sample.
 
     Each contig's id becomes sample + separator + its own id, and each sample's contigs
-    stay one block, as `binner depth sample --separator` and `binner run --separator`
+    stay one block, as `cloverbin depth sample --separator` and `cloverbin run --separator`
     expect. Contigs shorter than `min_length` are left out. Sample names must be
     unique, non-empty and free of the separator (the id is split at its first one).
     """
@@ -145,6 +149,90 @@ def write_bins(path: str | Path, binning: Mapping[str, str]) -> None:
         out.write("contig_id\tbin_id\n")
         for contig, label in sorted(binning.items(), key=lambda kv: (kv[1], kv[0])):
             out.write(f"{contig}\t{label}\n")
+
+
+def bin_file_name(label: str) -> str:
+    """A bin's FASTA file name: its label with characters other than letters, digits, '.', '_'
+    and '-' replaced by '_', plus `.fa`."""
+    return re.sub(r"[^A-Za-z0-9._-]", "_", label) + ".fa"
+
+
+def write_bin_fastas(
+    binning: Mapping[str, str],
+    fasta_paths: Sequence[str | Path],
+    out_dir: str | Path,
+    separator: str | None = None,
+    min_bp: int = 0,
+    max_open: int = 128,
+) -> int:
+    """Write each bin's contigs to `out_dir/<bin>.fa` (`bin_file_name`); return the file count.
+
+    With a sample `separator` (multi-split input), each bin is split by sample first and
+    written as `<sample>_<bin>.fa`, as the benchmark harness scores bins: a bin of the pooled
+    pass can hold one genome's contigs from several samples, and each sample's part is one
+    genome copy. Files under `min_bp` (after the split) are removed again, as the harness
+    leaves such bins unscored.
+
+    The sequences are read, in one pass, from `fasta_paths` (the assembly, plus reassembled
+    contigs if any). Earlier `.fa` files in `out_dir` are removed first, so the folder holds
+    this binning only. At most `max_open` files are open at once (least recently used closed
+    first; a multi-split input keeps each sample's contigs together, so reopening is rare).
+    Raises ValueError if a binned contig is in none of the files, lacks the separator, or two
+    labels share a file name.
+    """
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    target: dict[str, str] = {}
+    for contig, label in binning.items():
+        if separator is None:
+            target[contig] = label
+        elif separator in contig:
+            target[contig] = f"{contig.split(separator, 1)[0]}_{label}"
+        else:
+            raise ValueError(f"contig {contig!r} has no sample separator {separator!r}")
+    names: dict[str, str] = {}
+    taken: set[str] = set()
+    for label in sorted(set(target.values())):
+        name = bin_file_name(label)
+        if name in taken:
+            raise ValueError(f"bin {label!r} and another share the file name {name}")
+        names[label] = name
+        taken.add(name)
+    for old in out.glob("*.fa"):
+        old.unlink()
+    missing = set(target)
+    size: dict[str, int] = dict.fromkeys(names, 0)
+    handles: OrderedDict[str, object] = OrderedDict()
+    try:
+        for path in fasta_paths:
+            for contig, seq in read_fasta(path):
+                label = target.get(contig)
+                if label is None or contig not in missing:
+                    continue
+                handle = handles.pop(label, None)
+                if handle is None:
+                    if len(handles) >= max_open:
+                        handles.popitem(last=False)[1].close()
+                    handle = open(out / names[label], "a")  # noqa: SIM115 (closed below or in finally)
+                handles[label] = handle
+                handle.write(f">{contig}\n")
+                for i in range(0, len(seq), 80):
+                    handle.write(seq[i : i + 80] + "\n")
+                size[label] += len(seq)
+                missing.discard(contig)
+    finally:
+        for handle in handles.values():
+            handle.close()
+    if missing:
+        example = sorted(missing)[0]
+        raise ValueError(f"{len(missing)} binned contigs are in no FASTA file (e.g. {example!r})")
+    kept = 0
+    for label, name in names.items():
+        if size[label] < min_bp:
+            (out / name).unlink()
+        else:
+            kept += 1
+    return kept
 
 
 def read_bins(path: str | Path) -> dict[str, str]:

@@ -10,7 +10,7 @@ Inputs:
   `<sample><separator><name>` for a multi-split input, or any id for one sample;
 - a reads table (TSV, no header): `sample<TAB>reads_1[<TAB>reads_2]`, one row per sample;
   one file means interleaved pairs;
-- the marker panel and its HMM file (`binner.markers`);
+- the marker panel and its HMM file (`cloverbin.markers`);
 - the tools strobealign and SPAdes (`spades.py`) on the PATH (the default environment
   holds both).
 
@@ -205,7 +205,7 @@ def spades(reads: Path, work: Path, threads: int, kmers: tuple[int, ...] = ()) -
     contigs: list[str] = []
     result = work / "contigs.fasta"
     if code == 0 and result.exists():
-        from binner.io import read_fasta
+        from cloverbin.io import read_fasta
 
         contigs = [s for _, s in read_fasta(result) if len(s) >= MIN_CONTIG]
     shutil.rmtree(work, ignore_errors=True)
@@ -274,9 +274,9 @@ def reassemble_bins(
     reads, threads)` yields SAM lines and `assembler(reads, work, threads)` returns contig
     sequences; they default to strobealign and SPAdes and are replaceable for tests.
     """
-    from binner.io import read_fasta
-    from binner.markers import find_markers
-    from binner.select import DasToolParams, dastool_score, quality
+    from cloverbin.io import read_fasta
+    from cloverbin.markers import find_markers
+    from cloverbin.select import DasToolParams, dastool_score, quality
 
     t_start = time.perf_counter()
     mapper = mapper or strobealign

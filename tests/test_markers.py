@@ -11,8 +11,8 @@ import numpy as np
 import pytest
 from synthetic_genes import flank, gene, protein, revcomp, write_panel
 
-from binner import markers
-from binner.markers import MarkerTable, Panel, find_markers, install_reference, load_panel
+from cloverbin import markers
+from cloverbin.markers import MarkerTable, Panel, find_markers, install_reference, load_panel
 
 
 @pytest.fixture(scope="module")
@@ -164,10 +164,10 @@ def test_seed_contigs_within_a_sample_use_its_own_median():
 def test_reference_path_comes_from_refs_dir(tmp_path, monkeypatch):
     panel = markers.PANELS["semibin2-107"]
     assert markers.reference_path(panel, tmp_path) == tmp_path / "semibin2-marker.hmm"
-    monkeypatch.setenv("BINNER_REFS", str(tmp_path / "env"))
+    monkeypatch.setenv("CLOVERBIN_REFS", str(tmp_path / "env"))
     assert markers.reference_path(panel) == tmp_path / "env" / "semibin2-marker.hmm"
-    monkeypatch.delenv("BINNER_REFS")
-    with pytest.raises(FileNotFoundError, match="BINNER_REFS"):
+    monkeypatch.delenv("CLOVERBIN_REFS")
+    with pytest.raises(FileNotFoundError, match="CLOVERBIN_REFS"):
         markers.reference_path(panel)
 
 
@@ -206,25 +206,25 @@ def test_default_panel_downloads_from_a_pinned_commit():
 
 
 def test_cli_refs_installs_the_panel_once(kit, tmp_path, monkeypatch, capsys):
-    from binner.cli import main
+    from cloverbin.cli import main
 
     panel = markers.Panel(
         "semibin2-107", "semibin2-marker.hmm", kit["panel"].sha256, 3, kit["panel"].aliases,
         url=(kit["root"] / "panel.hmm").as_uri(),
     )  # fmt: skip
     monkeypatch.setattr(markers, "PANELS", {"semibin2-107": panel})
-    monkeypatch.delenv("BINNER_REFS", raising=False)
+    monkeypatch.delenv("CLOVERBIN_REFS", raising=False)
     with pytest.raises(SystemExit):
         main(["refs"])
     assert main(["refs", "--refs", str(tmp_path / "a")]) == 0
     assert "installed" in capsys.readouterr().out
     assert main(["refs", "--refs", str(tmp_path / "a")]) == 0
     assert "in place" in capsys.readouterr().out
-    monkeypatch.setenv("BINNER_REFS", str(tmp_path / "b"))
+    monkeypatch.setenv("CLOVERBIN_REFS", str(tmp_path / "b"))
     assert main(["refs", "--from", str(kit["root"] / "panel.hmm")]) == 0
     assert markers.is_installed(panel, tmp_path / "b")
 
 
 def test_missing_panel_names_binner_refs(kit, tmp_path):
-    with pytest.raises(FileNotFoundError, match="binner refs"):
+    with pytest.raises(FileNotFoundError, match="cloverbin refs"):
         load_panel(kit["panel"], tmp_path / "missing.hmm")

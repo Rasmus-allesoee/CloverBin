@@ -55,7 +55,7 @@ class Panel:
     sha256: str
     n_families: int
     aliases: Mapping[str, str] = field(default_factory=dict)  # profile name -> family name
-    url: str = ""  # where `binner refs` downloads the file from (checked against sha256)
+    url: str = ""  # where `cloverbin refs` downloads the file from (checked against sha256)
 
 
 SEMIBIN2_107 = Panel(
@@ -81,12 +81,12 @@ PANELS: Mapping[str, Panel] = MappingProxyType({SEMIBIN2_107.name: SEMIBIN2_107}
 
 
 def reference_path(panel: Panel, refs_dir: str | Path | None = None) -> Path:
-    """Where the panel's HMM file is expected: `refs_dir`, else `$BINNER_REFS`."""
-    root = refs_dir if refs_dir is not None else os.environ.get("BINNER_REFS")
+    """Where the panel's HMM file is expected: `refs_dir`, else `$CLOVERBIN_REFS`."""
+    root = refs_dir if refs_dir is not None else os.environ.get("CLOVERBIN_REFS")
     if not root:
         raise FileNotFoundError(
             f"marker panel {panel.name!r} needs a reference directory: pass --refs or set "
-            f"BINNER_REFS to the folder holding {panel.filename}"
+            f"CLOVERBIN_REFS to the folder holding {panel.filename}"
         )
     return Path(root) / panel.filename
 
@@ -159,7 +159,7 @@ def load_panel(panel: Panel, path: str | Path) -> LoadedPanel:
     path = Path(path)
     if not path.exists():
         raise FileNotFoundError(
-            f"{path} is missing: run `binner refs --refs {path.parent}` to download marker "
+            f"{path} is missing: run `cloverbin refs --refs {path.parent}` to download marker "
             f"panel {panel.name!r}"
         )
     actual = _sha256(path)

@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "If you use CloverBin, please cite it as below. A paper is in preparation."
+title: "CloverBin: metagenomic genome binning with contrastive learning, overlap-linked co-assembly and recruitment"
+type: software
+authors:
+  - given-names: Rasmus
+    alias: Rasmus-allesoee
+version: 1.0.0
+date-released: 2026-12-29
+license: MIT
+repository-code: "https://github.com/Rasmus-allesoee/binner"
+keywords:
+  - metagenomics
+  - genome binning
+  - metagenome-assembled genomes
+  - contrastive learning

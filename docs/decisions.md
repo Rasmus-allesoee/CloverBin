@@ -4,6 +4,34 @@ Newest first. Record decisions that change direction, defaults or rules: the
 decision, why, the alternatives considered, and when to revisit. Numbering
 continues from dl_binner's D016, so every D-number is unique across both repos.
 
+## D065 — 2026-12-29: v1.0 is released as CloverBin, under the MIT licence
+
+**Decision.**
+- The owner named the tool **CloverBin**: **C**ontrastive **L**earning, **OVE**rlap-linked
+  co-assembly and **R**ecruitment. The Python package and CLI are `cloverbin` (`src/cloverbin`,
+  `$CLOVERBIN_REFS`); `binner` is taken on PyPI. The repository keeps its name.
+- Licence: MIT (the owner left the choice to us).
+- The published package holds only `cloverbin`. The harness stays in the repository
+  (`pixi run binbench`, with `src` on the path); it never ships.
+- `cloverbin run` writes one FASTA per bin besides `bins.tsv`, since users need them for
+  CheckM2 and GTDB-Tk; `--no-fasta` skips them. With a sample separator the files are per
+  sample (`bins/<sample>_<bin>.fa`, parts under `min_bin_bp` left out), exactly the bins the
+  harness scored in E078: a pooled bin can hold one genome's contigs from several samples.
+  The binning is unchanged.
+- PyPI receives releases from a GitHub Actions workflow through a trusted publisher (no token
+  in the repository or with the agent); Bioconda builds from the GitHub release's tarball.
+
+**Why.** MIT is what SemiBin2 and VAMB use, the most permissive common choice, and fits
+Bioconda and any reuse. We vendor no GPL code: pyrodigal, leidenalg and igraph (GPL) are
+libraries users install, and SPAdes is a separate program, so our own code can be MIT. A
+harness that reads benchmark truth has no place in users' environments.
+
+**Alternatives.** GPL-3.0 (matches two libraries, but restricts reuse for no gain);
+Apache-2.0 (adds a patent grant, little used among binners); shipping `binbench` in the wheel
+(a second top-level package and a `binbench` command that needs this repository's cards).
+
+**Revisit** if a dependency's licence changes, or code from a GPL tool is ever copied in.
+
 ## D064 — 2026-12-29: M3 closes; v1.0 is the D062 default
 
 **Decision.**

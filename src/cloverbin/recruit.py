@@ -70,7 +70,7 @@ from dataclasses import dataclass
 import numpy as np
 from scipy import sparse, stats
 
-from binner.features import kmer_count_matrix
+from cloverbin.features import kmer_count_matrix
 
 READ_LENGTH = 150.0
 BAND_EDGES = (750, 1000, 1500, 2500, 5000)  # length bands for the margins
@@ -95,7 +95,7 @@ class RecruitParams:
     fusion_max_shared: int = 2  # "union": marker families q may share with B
     fusion_max_shape_asm: float = 0.3  # "union": EM-depth shape limit for "d0" pairs
     alpha_composition: float = 0.0  # 4-mer typicality gate (E063); 0 is off
-    recruiter: str = "likelihood"  # or "learned" (binner.learned, E063)
+    recruiter: str = "likelihood"  # or "learned" (cloverbin.learned, E063)
     learned_alpha: float = 0.02  # the learned recruiter's false-accept rate per length band
     seed: int = 0
 
@@ -661,7 +661,7 @@ def recruit(
     chi = stats.chi2.ppf(1 - p.alpha_t, df=float(noise.weight.sum()))
     rows = np.flatnonzero((u.bin < 0) & (u.lengths >= p.min_length))
     if p.recruiter == "learned":
-        from binner.learned import decide
+        from cloverbin.learned import decide
 
         added, extra = decide(u, seqs, comp, noise, p, markers, float(chi), rows)
         for i, b in added.items():

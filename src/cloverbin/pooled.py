@@ -1,7 +1,7 @@
 """Joining per-sample bins and pooled bins: which version of a genome each sample keeps (E065).
 
 Purpose. v0 bins a multi-split input twice: per sample, and once over the cross-sample pieces
-of `binner.link` (the pooled pass). Per-sample graphs separate strains better; the pooled
+of `cloverbin.link` (the pooled pass). Per-sample graphs separate strains better; the pooled
 graph holds genomes that are too shallow in every single sample. This module decides,
 sample by sample, which of the two a genome's contigs go to.
 

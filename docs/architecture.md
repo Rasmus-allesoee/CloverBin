@@ -7,48 +7,48 @@ true: update it in the same commit as any change to a contract.
 
 | Package | Role | May read truth? |
 | --- | --- | --- |
-| `binner` (`src/binner/`) | The product: assembly + depth → bins. CLI `binner`. | **Never.** A test enforces that it never imports `binbench`. |
-| `binbench` (`src/binbench/`) | The harness: dataset registry, truth, metrics, run log, sealed-test guard. CLI `binbench`. | Yes. It may import `binner` to run it. |
+| `cloverbin` (`src/cloverbin/`) | The product, CloverBin: assembly + depth → bins. CLI `cloverbin`. | **Never.** A test enforces that it never imports `binbench`. |
+| `binbench` (`src/binbench/`) | The harness: dataset registry, truth, metrics, run log, sealed-test guard. `pixi run binbench`; not in the released package. | Yes. It may import `cloverbin` to run it. |
 
 ## The product pipeline
 
 ```
 contigs.fna(.gz) ─┐
-                  ├─ read + length filter ─ features ─ representation ─ clustering ─ selection ─ bins.tsv
+                  ├─ read + length filter ─ features ─ representation ─ clustering ─ selection ─ bins.tsv, bins/*.fa
 depth.tsv ────────┘                         (composition,  (learned       (graph/density/  (marker-based,
                                              abundance)     embedding)     multi-resolution)  refinement)
 ```
 
-Two methods exist (`binner.pipeline`, chosen by the config's `method`):
+Two methods exist (`cloverbin.pipeline`, chosen by the config's `method`):
 - `baseline-hdbscan`, the floor: z-scored log TNF and log depth, HDBSCAN.
 - `v0` (E049), M2's first binner. Its stages and modules:
-  - markers (`binner.markers`): pyrodigal genes and a pyhmmer search against
+  - markers (`cloverbin.markers`): pyrodigal genes and a pyhmmer search against
     a declared marker panel;
   - features: z-scored log TNF and log depth, the depth block weighted;
     or (`features: encoder`, E072; the default since D054) a contrastive encoder
-    trained on the run's own contigs (`binner.encoder`, PyTorch on CPU), one model
+    trained on the run's own contigs (`cloverbin.encoder`, PyTorch on CPU), one model
     per sample, from each contig's two halves' depth: SemiBin2's recipe
     (`encoder_loss: hinge`, D053) or in-batch negatives (`ntxent`, E073, the default
     since D055); `encoder_members` models per sample (seeds `seed` onwards), as one
     embedding (`ensemble: concat`) or each with its own graph and Leiden grid and all
     clusters in one candidate pool (`ensemble: pool`, the default since D055); or
     (`features: file`) vectors from a file;
-  - graph and clusterings (`binner.graph`): an exact kNN graph and a grid of
+  - graph and clusterings (`cloverbin.graph`): an exact kNN graph and a grid of
     Leiden runs;
   - candidate pool: every cluster with a marker gene from every run, plus
     every long contig alone, plus optionally (`long_groups_min_bp`,
-    `binner.groups`) every group of long contigs formed by single linkage
+    `cloverbin.groups`) every group of long contigs formed by single linkage
     along the kNN graph with marker cannot-links, one set of groups per
     tolerance in `long_groups_tolerances` (E053: how many marker families
     may sit on two or more contigs of a group; 0, the default, is E050's
     strict rule), plus optionally (`taxonomy_candidates`, E055,
-    `binner.taxonomy`, off by default) one candidate per species (and, with
+    `cloverbin.taxonomy`, off by default) one candidate per species (and, with
     `taxonomy_ranks`, genus) and sample from a taxa file;
-  - selection (`binner.select`): DAS Tool's `cherry_pick` with its defaults,
+  - selection (`cloverbin.select`): DAS Tool's `cherry_pick` with its defaults,
     or with exact score ties ranked by size before N50, or by misfit in the
     kNN graph, then size (`dastool_tie_break`: `size`, or `misfit`, E061's S4,
     joined in E062);
-  - recruitment after selection (`binner.recruit`, E062; `recruit`, off by
+  - recruitment after selection (`cloverbin.recruit`, E062; `recruit`, off by
     default):
     - *fusion:* non-selected pool candidates that are split-off pieces of a
       selected bin's genome join it. With `recruit_fusion: union` (E063,
@@ -63,13 +63,13 @@ Two methods exist (`binner.pipeline`, chosen by the config's `method`):
       and 4-mer composition. Rejection is calibrated leave-one-bin-out on
       members and simulated fragments. `recruit_composition_alpha` (E063)
       adds a 4-mer typicality gate;
-    - *the learned recruiter* (`recruit: learned`, `binner.learned`, E063): a
+    - *the learned recruiter* (`recruit: learned`, `cloverbin.learned`, E063): a
       softmax regression per sample over the sample's bins and background
       components, trained in numpy on v0's own bins with dynamic fragment
       views. It chooses the bin; the likelihood test must agree and find the
       depth typical. Held-out bins calibrate its rejection (D042: no
       PyTorch);
-  - multi-split inputs (`binner.multisplit`, E051): with a sample separator
+  - multi-split inputs (`cloverbin.multisplit`, E051): with a sample separator
     and `multisplit` on, no candidate mixes samples and DAS Tool runs once
     per sample. `split-and-cluster` builds the graph, Leiden grid, seeds and
     long-contig groups per sample on features z-scored over all samples.
@@ -78,7 +78,7 @@ Two methods exist (`binner.pipeline`, chosen by the config's `method`):
     every cluster split by sample); E053 deleted it, because its extra
     genomes did not pay for its runtime.
 
-  - the pooled pass (`binner.link`, `binner.pooled`, E065; `pooled: joint`,
+  - the pooled pass (`cloverbin.link`, `cloverbin.pooled`, E065; `pooled: joint`,
     multi-split inputs only): a virtual co-assembly beside the per-sample
     bins:
     - *link:* contigs of all samples, of every length, are merged into
@@ -103,19 +103,24 @@ Two methods exist (`binner.pipeline`, chosen by the config's `method`):
 **Contracts:**
 - **Contigs:** FASTA, ids unique and without whitespace. Multi-sample datasets
   prefix ids with the sample (`S1C123`). The binner takes the separator as an
-  input (`binner run --separator C`; `binbench run` passes the card's
+  input (`cloverbin run --separator C`; `binbench run` passes the card's
   `split_separator`), and `run.json` records it. The sample is the id up to
   the first separator, as in the harness, SemiBin2 and VAMB.
 - **Depth:** TSV with header `contig_id<TAB>sample...`; one row per contig;
   finite, non-negative mean depth.
 - **Split depth** (`features: encoder`): a depth table whose columns come in
   pairs `<sample>_h1`, `<sample>_h2`: each contig's mean depth over its first
-  `len // 2` bases and over the rest. `binner depth sample --halves` makes one
+  `len // 2` bases and over the rest. `cloverbin depth sample --halves` makes one
   sample's file from the same SAM as its depth (each mate's bases go to the half
-  holding its alignment midpoint); `binner depth merge --halves` joins them.
+  holding its alignment midpoint); `cloverbin depth merge --halves` joins them.
   Cards name it `halves`.
 - **Bins:** TSV `contig_id<TAB>bin_id` with a header. Unbinned contigs are
-  absent. `binner.io.read_bins` also reads the CAMI binning format.
+  absent. `cloverbin.io.read_bins` also reads the CAMI binning format.
+- **Bin FASTA files:** `cloverbin run` (the CLI, not `pipeline.run`) also writes one FASTA
+  per bin under `bins/`, the label made file-safe (`cloverbin.io.bin_file_name`). With a
+  sample separator each bin is split by sample first (`<sample>_<bin>.fa`) and parts under
+  `min_bin_bp` are left out, as the harness scores bins; with reassembly the rebuilt contigs
+  come from `reassembled.fna`. `--no-fasta` skips them.
 - **`run.json`:** written next to `bins.tsv`. It holds the full config, the
   config digest, the binner version, input SHA-256s and separator, counts,
   stage timings and, for `v0`, peak memory per stage (`peak_memory_mb`: the
@@ -123,18 +128,18 @@ Two methods exist (`binner.pipeline`, chosen by the config's `method`):
   per-sample and per-graph counts (`multisplit`). On Linux a child's peak
   includes the parent's memory at the time it was forked, so there the child
   figure is no measure of a Leiden worker; use the machine's memory log.
-- **Config:** a YAML file mapped onto `binner.pipeline.Config`. Unknown keys
+- **Config:** a YAML file mapped onto `cloverbin.pipeline.Config`. Unknown keys
   are errors, and so are keys the chosen method does not use. The config digest
   covers only the method's own keys, so adding a method never changes an older
   config's digest. Every new behaviour enters as a key whose default keeps the
   old behaviour. Keys added to a method after its first logged runs are listed
   in `ADDED_KEYS`; at their default they are left out of the digest, so older
   runs keep the digest they were logged with (`run.json` still shows them).
-- **Taxa file** (the taxonomy mode only; `binner run --taxonomy`, or the
+- **Taxa file** (the taxonomy mode only; `cloverbin run --taxonomy`, or the
   card's `taxonomy` file for `binbench run`): TSV, plain or gzipped, with the
   header `contig<TAB>family<TAB>genus<TAB>species` and one row per classified
   contig; an empty field means no taxon at that rank, and contigs not in the
-  file have none. Names are compared as text within a rank. `binner taxa
+  file have none. Names are compared as text within a rank. `cloverbin taxa
   --metabuli` writes one from Metabuli's `classifications.tsv` (`--lineage
   1`), keeping only Bacteria and Archaea and applying Metabuli's long-read
   precision floors (no taxa below score 0.07, no species below 0.3). v0 reads
@@ -143,7 +148,7 @@ Two methods exist (`binner.pipeline`, chosen by the config's `method`):
   `binbench table` marks it "(reference-assisted)": its numbers are never v0's
   reference-free headline.
 - **The taxonomy mode** (D049) is `configs/taxonomy.yaml`: the default plus
-  `taxonomy_split: genus` (`binner.taxonomy.split_bins`, E069). After the final
+  `taxonomy_split: genus` (`cloverbin.taxonomy.split_bins`, E069). After the final
   join (and the pooled pass), each bin, per sample, keeps the genus holding most
   of its labelled bp, with its unlabelled contigs. Every other genus with at
   least `min_bin_bp` becomes a bin of its own, and smaller foreign groups leave
@@ -151,7 +156,7 @@ Two methods exist (`binner.pipeline`, chosen by the config's `method`):
   set, the pooled pass gives each piece the label that holds most of its
   labelled bp (`piece_labels`).
 - **The label recruiter** (`taxonomy_recruit`, D060, E076; on in the taxonomy
-  mode, `binner.taxrecruit`) runs last, after the split, and only adds. Each
+  mode, `cloverbin.taxrecruit`) runs last, after the split, and only adds. Each
   unbinned contig of the encoder's pool goes to the nearest (bin, sample) piece
   of its own sample (cosine to the length-weighted centroid of each member's
   normalised block; pieces of at least 100 kb) if all five tests pass: it
@@ -165,7 +170,7 @@ Two methods exist (`binner.pipeline`, chosen by the config's `method`):
   `taxonomy-recruits.tsv` (contig_id, bin_id), so the mode's bins without the
   recruiter are those bins minus that file.
 - **Per-bin reassembly** (`reassemble: own`, D061, E077; off by default,
-  `binner.reassemble`) runs last and needs a reads table (`binner run --reads`:
+  `cloverbin.reassemble`) runs last and needs a reads table (`cloverbin run --reads`:
   `sample<TAB>reads_1[<TAB>reads_2]`). strobealign maps each sample's reads to its
   own contigs; pairs with a mate on a bin at NM up to the noise floor (the median
   NM at MAPQ >= 20) + 5 are thinned to `reassemble_max_coverage` (50) times the
@@ -181,12 +186,12 @@ Two methods exist (`binner.pipeline`, chosen by the config's `method`):
   `reassemble.json`. A generic post-binning step: comparisons with other binners
   report the bins before it.
 - **Declared references:** files the binner may read that are not inputs, such
-  as marker HMMs. They live in a refs folder: `binner run --refs`, or
+  as marker HMMs. They live in a refs folder: `cloverbin run --refs`, or
   `$BINNER_REFS`, or for the harness `<data root>/refs`. Each is checked
-  against the SHA-256 in its `binner.markers.Panel`, and none is committed.
+  against the SHA-256 in its `cloverbin.markers.Panel`, and none is committed.
   `binbench refs` installs SemiBin2's `marker.hmm` from the `semibin2`
   environment.
-- **Marker cache:** `markers-<key>.tsv` in the cache folder (`binner run
+- **Marker cache:** `markers-<key>.tsv` in the cache folder (`cloverbin run
   --cache`; the harness uses `runs/cache/`). The first line is
   `# binner marker cache v1 key=<key>`; then `contig_id<TAB>family`, one line
   per gene copy. The key hashes the contig ids and sequences, the panel's
@@ -202,7 +207,7 @@ Two methods exist (`binner.pipeline`, chosen by the config's `method`):
     `extra_names`, `extra_offsets` and
     `extra_members` (contig indices of candidate k at
     `extra_members[extra_offsets[k]:extra_offsets[k + 1]]`).
-    `binner.pipeline.load_pool` rebuilds the pool from it, in pipeline order.
+    `cloverbin.pipeline.load_pool` rebuilds the pool from it, in pipeline order.
     Pool candidates are named `L<run>.<label>`, `S.<contig index>`, for
     groups of long contigs `G.<i>` (tolerance 0) or `G<t>.<i>` (tolerance
     t), and for the taxonomy mode's species candidates `T<sample>.<label>`. Files from E049's runs lack the fields
@@ -228,7 +233,7 @@ Two methods exist (`binner.pipeline`, chosen by the config's `method`):
 **Conventions:**
 - One `--threads` setting covers every stage: gene calls, kNN and Leiden
   workers. The results do not depend on it; tests check this.
-- Leiden workers are also capped by memory (`binner.graph.leiden_workers`):
+- Leiden workers are also capped by memory (`cloverbin.graph.leiden_workers`):
   each holds one graph at a time, about 175 bytes per edge at its peak
   (E051), and together they stay within 70% of physical memory. A graph over
   a whole multi-split site can have tens of millions of edges.

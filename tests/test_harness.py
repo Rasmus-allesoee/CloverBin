@@ -90,7 +90,7 @@ def test_harness_logs_do_not_make_the_tree_dirty(tmp_path):
 
 def test_product_never_imports_the_harness():
     """Truth lives only in binbench; the binner package must not depend on it."""
-    for path in (repo_root() / "src" / "binner").rglob("*.py"):
+    for path in (repo_root() / "src" / "cloverbin").rglob("*.py"):
         tree = ast.parse(Path(path).read_text())
         for node in ast.walk(tree):
             names = []

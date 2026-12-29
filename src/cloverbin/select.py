@@ -9,7 +9,7 @@ Inputs:
 - candidates: (name, contig indices) pairs, in a fixed order (earlier wins ties
   of identical contig sets);
 - marker copy counts per contig (a contigs x families sparse matrix from
-  `binner.markers`);
+  `cloverbin.markers`);
 - contig lengths.
 
 Method: DAS Tool 1.1's `cherry_pick` (DAS_Tool.R), as re-implemented and checked
