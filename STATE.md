@@ -98,7 +98,9 @@ workflow (`.github/workflows/release.yml`, trusted publishing).
    and whether to delete the public read mirrors (342 GiB, fetchable again; owner's OK).
 3. From 2026-12-30, free, on the owner's new Mac (M5 Pro, 48 GB) and Kaggle: the quick start on
    real reads with pixi and pip on Apple Silicon; COMEBin and TaxVAMB on the six people (E078's
-   addendum); then v1.1 (the encoder's purity on gold-standard contigs).
+   addendum); then v1.1 (the encoder's purity on gold-standard contigs). To test as part of
+   the next experiment, not yet decided: strain purity on real data (polymorphic sites per
+   bin, CloverBin against SemiBin2, pooled pass on and off; `docs/plan.md`, M4 and later).
 
 > Continue in the CloverBin repo. Read STATE.md and AGENTS.md. Check the Bioconda pull request
 > #74122 and answer its CI or reviewers; after it merges, update the README's install section

@@ -539,6 +539,14 @@ reported apart from the headline (D035).
 
 ## M4 and later (direction, not plan)
 
+- **To test, likely as part of the next experiment (owner, 2026-12-29; not decided):**
+  strain purity on real data. The pooled pass's linker joins strains on real assemblies
+  (E066: 21–27% of Oral's accepted links join two genomes), yet bin purity rose on CAMI's
+  real assemblies (Oral 0.835 → 0.848) and CloverBin had the highest purity on the sealed
+  sites. CheckM2 barely sees strain mixing, so on real gut data the question is open.
+  Truth-free check: map each sample's reads to its own bins and count polymorphic sites per
+  bin (high density = mixed strains); compare CloverBin with SemiBin2 on the six held-out
+  people, and the pooled pass on and off. Free on the owner's Mac (reads from ENA).
 - A real-data check with CheckM2, and resource measurements.
 - Long reads (CAMI III has them).
 - Product polish: GPU option, Conda packaging, documentation.
