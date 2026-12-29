@@ -1378,3 +1378,22 @@ do not prove an idea is bad in general.
   needs, can be missing from it.
 - **Price the machine family before the job.** N2D Spot costs about twice C3D per vCPU and per
   GiB; pricing it as C3D took E077 to $16.2 against an approved $12.5.
+
+## The M3 milestone (E078, 2026-12-29)
+
+- **Upgrades chosen on real reads held on people they never saw.** The six held-out people gave
+  a larger lead over SemiBin2 (+35%) than the development cohort (+23%). Choosing on one real
+  cohort did not overfit it.
+- **Real reads and gold-standard contigs can disagree.** The encoder, the source of the real-data
+  lead, costs 0.012 purity on CAMI's error-free contigs (marine and GI) and 17 NC on marine.
+  Report both kinds of data; a tool tuned on one can lose a little on the other.
+- **A probe's runtime projection holds on the same machine and data.** Reassembly took 104
+  minutes on the cohort against 103 projected; E077's 1.4–3.7 times misses came from other
+  machines, disks and reads.
+- **Price a baseline's runtime before scheduling it.** TaxVAMB's VAE-VAE trains at 145 s an
+  epoch on 200,000 contigs on 16 CPU cores (300 epochs), and doubling the batch saves only about
+  12% an epoch on CPU. In practice it needs a GPU; the plan's hour was a guess.
+- **Run every new baseline through the harness end-to-end before a VM job.** TaxVAMB's first run
+  died in 3 seconds because every baseline demanded SemiBin2's split-contig depth; a toy-card run
+  of each tool would have caught it.
+

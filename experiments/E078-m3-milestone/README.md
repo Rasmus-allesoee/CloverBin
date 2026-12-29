@@ -1,6 +1,6 @@
 # E078 — The M3 milestone: where v1 stands among today's binners
 
-Status: running (2026-12-28) · Verdict: — · Datasets: cami2-airways, cami2-urogenital (test,
+Status: done (2026-12-29) · Verdict: keep (v1 is the D062 default) · Datasets: cami2-airways, cami2-urogenital (test,
 sealed), prjna820119-megahit-n6, cami2-marine, cami2-gastrointestinal, prjna820119-megahit
 
 ## Question
@@ -95,7 +95,8 @@ Every number below has its run id in `results/runs.jsonl`. "Ours" is the release
 - Against published numbers at ≥ 2 kb (other evaluator runs, labelled): above COMEBin on both
   (163 vs 116; 185 vs 145) and level with or above TaxVAMB on Urogenital (163 vs 142–154).
   TaxVAMB's 238 on Airways is far above ours; it uses reference taxonomy, so its fair rival is
-  our taxonomy mode, which was not run on the sealed sites (D2 compares the two on the cohort).
+  our taxonomy mode, which was not run on the sealed sites (D2 planned the two on the cohort;
+  TaxVAMB's CPU run there did not fit, see D2).
 
 ### B. Six held-out people (real reads; CheckM2 1.1.0)
 
@@ -152,8 +153,60 @@ Every number below has its run id in `results/runs.jsonl`. "Ours" is the release
 
 ### D2. The tool's strongest setting on the cohort (development data)
 
-(pending: job 4)
+| prjna820119-megahit (8 people) | NC | MQ | Q | bins | binner runtime |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| **ours, taxonomy mode with reassembly** (`20261229T002759Z-6f5f89`) | **371** | **585** | **476.2** | 778 | 226 min (122 + 104 reassembly) |
+| ours, taxonomy mode (the same run before reassembly, `20261229T051946Z-36879e`) | 338 | 572 | 444.2 | 778 | 122 min |
+| ours, default with reassembly (E077's first recipe, seed 20, `20261226T014145Z-5359bc`) | 347 | 534 | 434.3 | 760 | 535 min |
+| ours, default (D062; E076, seed 8, `20261224T232119Z-df8f67`) | 325 | 540 | 415.5 | 762 | 122 min |
+| SemiBin2 2.6.1 (E070, `20261219T050542Z-4405ef`) | 265 | 520 | 398.2 | 945 | 171 min |
+
+- The taxonomy mode with reassembly is the tool's strongest setting: 371 NC, 46 above the
+  default and 106 (40%) above SemiBin2, with the highest MQ and Q. The taxonomy mode adds 13 over
+  the default (seeds differ; run-to-run spread is 2–3), and reassembly adds 33 more, the same
+  gain as on the default in E077 (315 → 347). The two gains add up.
+- **Reassembly's stage time is now measured: 104 minutes** with D061's recipe (two SPAdes rounds
+  at 50x), against 103 projected from E077's probe and 413 for E077's first recipe. The probe's
+  projection held on the same machine (C3D) and data, where E077's full runs had been 1.4–3.7
+  times slower per pair. Peak memory stays at 13.7 GB. Metabuli's labels were made once in E070
+  and are not in the runtime.
+- Development data: the taxonomy mode (E076) and reassembly (E077) were both chosen on this
+  cohort, so these gains are not held-out evidence.
+- **TaxVAMB was not measured.** Its first job failed in 3 seconds on a harness bug (every baseline
+  demanded SemiBin2's split-contig depth; fixed in 7d69355). The re-run
+  (`20261229t052247z-e078-taxvamb`) was stopped after 1.3 hours: on CPU (16 C3D cores) Taxometer
+  took 48 minutes (100 epochs, 30 s each), then TaxVAMB's VAE-VAE trained at 145 s an epoch on
+  201,716 contigs. That projects to about 9 hours for its 300 epochs (VAMB's own run on the six
+  people gained only 12% per batch-size doubling), beyond the job's cap and the milestone's
+  money. Its partial log is in the bucket (`runs/E078/runs/E078-cohort-taxvamb/tool-stopped.log`).
+  TaxVAMB joins COMEBin as a free GPU addendum.
 
 ## Verdict and next
 
-(pending)
+**v1 leads every binner we ran, on every human dataset, held out or not.** Using the
+pre-written rule (more than 3 NC is "ahead"):
+- *Sealed test sites:* Urogenital 152 NC against SemiBin2's 113, the best tool run; Airways 163
+  against 103. At ≥ 2 kb, above every published number on Urogenital (163; TaxVAMB 142–154) and
+  second on Airways to TaxVAMB's published 238, a reference-assisted tool whose rival is our
+  taxonomy mode (not run on the sealed sites), and ahead of COMEBin's published 145.
+- *Six held-out people:* 223 against SemiBin2's 165 (+35%), ahead on each person, in half the
+  time and memory.
+- *Marine:* 282 against SemiBin2's 122.
+- *Cohort (development):* the default 325, the taxonomy mode with reassembly 371, SemiBin2 265.
+
+**Two regressions by the rule fixed before the runs, both on gold-standard contigs:** marine
+(17 NC and 0.012 purity below the pre-encoder default; runtime 380 against 205 minutes) and GI
+(NC level, purity 0.012 lower). The encoder was chosen on real reads, where it is the source of
+the lead (cohort 221 → 325 since E070); on CAMI's error-free contigs it trades a little purity.
+By the rule this is a limitation of v1 and the first item of v1.1; it does not change v1.
+
+**Not measured:** COMEBin and TaxVAMB on real reads (both need a GPU to finish in hours; they
+become a free addendum on Kaggle or the owner's Mac). Published numbers come from other papers'
+evaluator runs and are cited, labelled, never ranked with ours.
+
+**Cost:** seven jobs, 31.3 VM-hours on c3d-highmem-16 Spot, about $9 (the plan said about $9;
+job 4's TaxVAMB step failed on a harness bug and its re-run was stopped at 1.2 hours).
+
+**Next:** the v1.0 release (D064): the default (D062) as shipped, the taxonomy mode and
+reassembly as options, this note's numbers in the README. Then free work: the COMEBin and TaxVAMB
+addendum, and the encoder's purity on gold-standard contigs (v1.1).

@@ -66,12 +66,14 @@ def dataset_inputs(
     ignore_bams: bool = False,
     depth: Path | None = None,
     taxonomy: Path | None = None,
+    split_depth: bool = True,
 ) -> Inputs:
     """The dataset's files; `ignore_bams` treats it as a dataset without BAMs.
 
     `depth` replaces the card's depth table (for example strobealign `--aemb` depth
     beside a card whose depth is our own `sam` route); `taxonomy` is a classifier's
-    output for tools that read one.
+    output for tools that read one. With `split_depth` False the card's split-contig
+    depth files are neither required nor listed (tools that do not read them).
     """
     for key in ("contigs",) + (() if depth else ("depth",)):
         if not ds.path(key).exists():
@@ -84,16 +86,16 @@ def dataset_inputs(
         bams = sorted(ds.path("bams").glob("*.bam"))
         if not bams:
             raise SystemExit(f"{ds.id}: no BAM files in {ds.path('bams')}")
-    split_depth: list[Path] = []
-    if "split_depth" in ds.files:
-        split_depth = sorted(ds.path("split_depth").glob("*.tsv.gz"))  # one per sample
-        if not split_depth:
+    split_files: list[Path] = []
+    if "split_depth" in ds.files and split_depth:
+        split_files = sorted(ds.path("split_depth").glob("*.tsv.gz"))  # one per sample
+        if not split_files:
             raise SystemExit(f"{ds.id}: no split-contig depth files in {ds.path('split_depth')}")
     return Inputs(
         contigs=ds.path("contigs").resolve(),
         depth=Path(depth).resolve() if depth else ds.path("depth").resolve(),
         bams=[p.resolve() for p in bams],
-        split_depth=[p.resolve() for p in split_depth],
+        split_depth=[p.resolve() for p in split_files],
         separator=ds.protocol.get("split_separator"),
         taxonomy=Path(taxonomy).resolve() if taxonomy else None,
     )
@@ -244,6 +246,7 @@ class Tool:
     # The harness gives the tool only contigs of at least this many bp (None: the tool
     # applies its own rule). `run_baseline(min_contig_bp=...)` overrides it.
     input_min_bp: int | None = None
+    reads_split_depth: bool = False  # SemiBin2 only: the card's split-contig depth files
 
 
 def _metabat2_command(inp: Inputs, work: Path, tool_dir: Path, threads: int, device: str):
@@ -439,6 +442,7 @@ TOOLS: dict[str, Tool] = {
             _semibin2_command,
             _semibin2_collect,
             "its own rule per sample, 1,000 or 2,500 bp",
+            reads_split_depth=True,
         ),
         Tool(
             "comebin",
@@ -528,7 +532,10 @@ def run_baseline(
     out = out.resolve()  # the tool runs in out/work, so every path must be absolute
     if out.exists():
         raise SystemExit(f"{out} exists; give a new output folder")
-    inp = dataset_inputs(ds, ignore_bams=ignore_bams, depth=depth, taxonomy=taxonomy)
+    inp = dataset_inputs(
+        ds, ignore_bams=ignore_bams, depth=depth, taxonomy=taxonomy,
+        split_depth=tool.reads_split_depth,
+    )  # fmt: skip
     pixi = pixi or pixi_executable()
     work, tool_dir = out / "work", out / "tool"
     work.mkdir(parents=True)
