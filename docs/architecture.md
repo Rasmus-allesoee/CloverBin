@@ -116,11 +116,14 @@ Two methods exist (`cloverbin.pipeline`, chosen by the config's `method`):
   Cards name it `halves`.
 - **Bins:** TSV `contig_id<TAB>bin_id` with a header. Unbinned contigs are
   absent. `cloverbin.io.read_bins` also reads the CAMI binning format.
+- **Bins are per sample (D066).** With a sample separator, `bins.tsv` names every bin by its
+  sample (`<sample>_<bin>`, `cloverbin.multisplit.bins_by_sample`): a pooled bin's part in
+  each sample is its own bin, and parts under `min_bin_bp` are left out, exactly as the
+  harness scores bins. `selection.tsv`, `pooled.tsv` and the other diagnostics keep the labels
+  from before this split. `run.json`'s `bins` counts the bins written.
 - **Bin FASTA files:** `cloverbin run` (the CLI, not `pipeline.run`) also writes one FASTA
-  per bin under `bins/`, the label made file-safe (`cloverbin.io.bin_file_name`). With a
-  sample separator each bin is split by sample first (`<sample>_<bin>.fa`) and parts under
-  `min_bin_bp` are left out, as the harness scores bins; with reassembly the rebuilt contigs
-  come from `reassembled.fna`. `--no-fasta` skips them.
+  per bin under `bins/`, the label made file-safe (`cloverbin.io.bin_file_name`); with
+  reassembly the rebuilt contigs come from `reassembled.fna`. `--no-fasta` skips them.
 - **`run.json`:** written next to `bins.tsv`. It holds the full config, the
   config digest, the binner version, input SHA-256s and separator, counts,
   stage timings and, for `v0`, peak memory per stage (`peak_memory_mb`: the

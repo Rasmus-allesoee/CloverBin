@@ -54,9 +54,12 @@ bins, while the other samples contribute their read depth and their overlapping 
    out, including short ones down to 500 bp, and joins split-off pieces of the same genome.
    A statistical test guards against false additions.
 6. **Overlap-linked co-assembly.** Contigs from different samples that overlap are joined into
-   longer pieces, which tolerate the small differences real assemblies have, and the pieces are
-   binned again. This finds genomes that are too shallow in any single sample. Each sample then
-   keeps whichever version of a genome, its own or the joined one, has the better quality.
+   longer pieces (tolerating the small differences real assemblies have), and the pieces are
+   binned again. Where a genome is fragmented or shallow in one sample, a longer overlapping
+   contig from another sample shows which of that sample's contigs belong together. Each
+   sample then keeps whichever version of the genome, its own bin or the co-assembly one, has
+   the better marker-gene quality. Other samples only provide evidence: **every bin holds
+   contigs from one sample's own assembly.**
 
 The name spells the method: **C**ontrastive **L**earning, **OVE**rlap-linked co-assembly and
 **R**ecruitment.
@@ -226,7 +229,7 @@ In the `--out` folder:
 
 | File | Contents |
 | --- | --- |
-| `bins/<sample>_<bin>.fa` | one FASTA per bin and sample, ready for CheckM2 or GTDB-Tk |
+| `bins/<sample>_<bin>.fa` | one FASTA per bin, ready for CheckM2 or GTDB-Tk |
 | `bins.tsv` | `contig_id`, `bin_id` for every binned contig |
 | `run.json` | version, configuration, input checksums, counts, stage timings and peak memory |
 | `selection.tsv` | each selected bin's origin and marker-gene quality |
@@ -234,10 +237,10 @@ In the `--out` folder:
 | `pooled.tsv`, `pooled-selection.tsv` | the co-assembly step's bins and which per-sample bins they replaced |
 | `reassembled.fna`, `reassemble.json` | with `--reassemble`: rebuilt contigs and each bin's choice |
 
-Bins are per sample, as the benchmark scores them: a bin of the co-assembly step can hold the
-same genome's contigs from several samples, and each sample's part becomes its own FASTA file
-(parts under 200 kb are left out). `bins.tsv` keeps the bin labels before this split.
-`--no-fasta` writes `bins.tsv` without the FASTA files.
+Every bin is one sample's, and its name starts with that sample (`S1_bin_00012`,
+`S2_pooled_00007`). A bin named `pooled` comes from the co-assembly step; the same number in
+two samples means the same genome was found in both, each bin holding its own sample's contigs.
+Bins under 200 kb are not written. `--no-fasta` writes `bins.tsv` without the FASTA files.
 
 ## Limitations
 

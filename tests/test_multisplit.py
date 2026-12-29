@@ -14,8 +14,9 @@ import pytest
 
 from binbench.metrics import evaluate
 from binbench.truth import load_truth
-from cloverbin.io import read_fasta
+from cloverbin.io import read_bins, read_fasta
 from cloverbin.multisplit import (
+    bins_by_sample,
     pool_by_sample,
     same_sample_edges,
     sample_index,
@@ -170,7 +171,8 @@ def test_one_sample_gives_the_old_pipeline_exactly(marker_community, test_panel,
     # A single-sample input (the MAM targets) bins as before.
     off = binned(marker_community, small(), tmp_path / "off")
     sc = binned(marker_community, small(**SC), tmp_path / "sc", separator="C")
-    assert sc.binning == off.binning
+    # the same bins, named by their sample (D066)
+    assert sc.binning == {c: f"{c.split('C', 1)[0]}_{label}" for c, label in off.binning.items()}
     a, b = np.load(tmp_path / "off" / "candidates.npz"), np.load(tmp_path / "sc" / "candidates.npz")
     assert np.array_equal(a["labels"], b["labels"]) and np.array_equal(a["seeds"], b["seeds"])
 
@@ -212,7 +214,9 @@ def test_binner_cli_takes_a_separator(multisplit_community, multisplit_panel, tm
     stats = json.loads(capsys.readouterr().out)
     assert stats["multisplit"]["samples"] == ["S1", "S2"] and stats["bins"] == PAIRS
     assert set(stats["peak_memory_mb"]) == {"markers", "features", "graph", "select"}
-    # One FASTA per bin and sample, named and filled by sample.
+    # bins.tsv names every bin by its sample, and the FASTA files follow it.
+    binning = read_bins(tmp_path / "cli" / "bins.tsv")
+    assert all(label.startswith(c.split("C", 1)[0] + "_") for c, label in binning.items())
     files = sorted((tmp_path / "cli" / "bins").glob("*.fa"))
     assert files
     for f in files:
@@ -275,3 +279,16 @@ def test_contigs_joins_assemblies_in_sample_blocks(tmp_path, capsys):
     for bad in (["CS1=" + str(tmp_path / "a.fa")], ["S1", "x"], [f"S1={tmp_path / 'a.fa'}"] * 2):
         with pytest.raises((SystemExit, ValueError)):
             main([*argv, *bad])
+
+
+def test_bins_by_sample_names_each_samples_part_and_drops_small_parts():
+    # A pooled bin p holding one genome's contigs from two samples becomes two bins; S1's
+    # part of bin p (8 bp) is under min_bp and is left out.
+    binning = {"S1Ca": "p", "S2Ca": "p", "S2Cb": "p", "S1Cc": "q", "S1Cd": "q"}
+    lengths = {"S1Ca": 8, "S2Ca": 8, "S2Cb": 2, "S1Cc": 5, "S1Cd": 5}
+    assert bins_by_sample(binning, "C", lengths, min_bp=9) == {
+        "S2Ca": "S2_p", "S2Cb": "S2_p", "S1Cc": "S1_q", "S1Cd": "S1_q",
+    }
+    assert bins_by_sample(binning, "C", lengths, min_bp=0)["S1Ca"] == "S1_p"
+    with pytest.raises(ValueError, match="no sample separator"):
+        bins_by_sample({"a": "p"}, "C", {"a": 1}, 0)

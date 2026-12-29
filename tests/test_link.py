@@ -299,8 +299,16 @@ def shallow_community(tmp_path_factory):
         (n, len(s)) for n, s in records)}  # fmt: skip
 
 
+def joint(binning):
+    """The labels before the final split by sample ("S1_pooled_3" -> "pooled_3"), checking it."""
+    assert all(label.startswith(c.split("C", 1)[0] + "_") for c, label in binning.items())
+    return {c: label.split("_", 1)[1] for c, label in binning.items()}
+
+
 def share(binning, community, genome):
-    """The bp share of a genome that its best bin holds, over all samples."""
+    """The bp share of a genome that its best bin holds, over all samples (labels before the
+    final split by sample: the pooled pass's bin of a genome no sample holds)."""
+    binning = joint(binning)
     bp: dict[str, int] = {}
     total = 0
     for name, g in community["origin"].items():
@@ -333,7 +341,7 @@ def test_pooled_pass_bins_a_genome_no_sample_holds(shallow_community, monkeypatc
     rows = [r.split("\t") for r in (tmp_path / "on" / "pooled.tsv").read_text().splitlines()]
     assert rows[0] == ["bin_id", "sample", "contigs", "bp", "replaces"]
     assert len(rows) - 1 == stats["versions_new"] + stats["versions_replacing"]
-    in_pooled = sum(b.startswith("pooled_") for b in on.binning.values())
+    in_pooled = sum(b.startswith("pooled_") for b in joint(on.binning).values())
     assert sum(int(r[2]) for r in rows[1:]) == in_pooled
     selected = (tmp_path / "on" / "pooled-selection.tsv").read_text().splitlines()
     assert len(selected) == stats["bins"] + 1

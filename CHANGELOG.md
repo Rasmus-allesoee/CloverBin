@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased (1.0.1)
+
+- Every bin in `bins.tsv` is one sample's and is named by it (`S1_bin_00012`,
+  `S2_pooled_00007`), as the benchmark scores bins (D066). Before, the co-assembly step's bins
+  shared one label across samples in `bins.tsv`. Bins under 200 kb are left out, and
+  `run.json`'s `bins` counts the bins written.
+- The repository moved to `Rasmus-allesoee/CloverBin`; the author's full name is in the
+  package metadata.
+
 ## 1.0.0 (2026-12-29)
 
 The first public release (decisions D062–D065 in `docs/decisions.md`).

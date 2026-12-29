@@ -4,6 +4,26 @@ Newest first. Record decisions that change direction, defaults or rules: the
 decision, why, the alternatives considered, and when to revisit. Numbering
 continues from dl_binner's D016, so every D-number is unique across both repos.
 
+## D066 — 2026-12-29: every output bin is one sample's
+
+**Decision.** With a sample separator, `cloverbin run` splits the finished binning by sample:
+`bins.tsv` and the FASTA files name each bin `<sample>_<bin>`, parts under `min_bin_bp`
+(200 kb) are left out, and `run.json`'s `bins` counts these bins. Before, `bins.tsv` kept the
+pooled pass's labels, which can span samples (one genome's versions in several samples share
+a label). Goes out in 1.0.1.
+
+**Why.** The owner read the shared labels as bins mixing samples. They never were scored that
+way: the harness splits every binning by sample and drops parts under the same 200 kb before
+scoring (CheckM2 and truth alike), so E078's numbers are exactly these bins. Users now get
+the bins the benchmark counted, and the README says plainly that each bin holds one sample's
+contigs; other samples give evidence only (depth, and overlaps that bridge a sample's
+fragments).
+
+**Alternatives.** Keep the joint labels in `bins.tsv` and split only the FASTA files (two
+outputs that disagree); one folder per sample, as SemiBin2 (more files to pass to CheckM2).
+
+**Revisit** if a user needs the joint labels (the diagnostics files keep them).
+
 ## D065 — 2026-12-29: v1.0 is released as CloverBin, under the MIT licence
 
 **Decision.**

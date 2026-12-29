@@ -57,7 +57,10 @@ Two methods:
   Multi-split inputs (E051): with a sample separator and `multisplit` on,
   candidates never mix samples and each sample is selected on its own
   (`cloverbin.multisplit`). `split-and-cluster` builds steps 4-5 per sample;
-  with one sample it is the steps above.
+  with one sample it is the steps above. Last, the binning is split by sample
+  (`cloverbin.multisplit.bins_by_sample`, D066): every bin in `bins.tsv` is one
+  sample's (`<sample>_<bin>`), as the harness scores bins, and parts under
+  `min_bin_bp` are left out. The diagnostic files keep the labels from before.
 
 A config is a small YAML file (see configs/). Unknown keys are an error, and so
 is a key the chosen method does not use, so a typo or a stray setting can never
@@ -1149,6 +1152,10 @@ def bin_contigs(
         added = {c for c, _ in artifacts["taxonomy_recruits"]}
         length_of.update((c, n) for c, n in zip(ids, lengths.tolist(), strict=True) if c in added)
         timings["taxonomy_recruit"] = time.perf_counter() - t0
+    if config.method == "v0" and separator is not None and config.multisplit != "off":
+        from cloverbin.multisplit import bins_by_sample
+
+        binning = bins_by_sample(binning, separator, length_of, config.min_bin_bp)  # D066
     artifacts.update(ids=ids, lengths=lengths)
     stats = {
         "contigs_total": total,
@@ -1156,6 +1163,7 @@ def bin_contigs(
         "contigs_eligible": len(ids),
         "bp_eligible": int(lengths.sum()),
         **method_stats,
+        "bins": len(set(binning.values())),
         "contigs_binned": len(binning),
         "bp_binned": int(sum(length_of[c] for c in binning)),
         "threads": threads,

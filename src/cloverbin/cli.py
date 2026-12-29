@@ -2,9 +2,8 @@
 
 - `cloverbin run ...`: bin an assembly (`cloverbin.pipeline`); `--config` takes a YAML file or a
   preset name (`cloverbin.presets`: default, the released configuration, or taxonomy). Besides
-  `bins.tsv` it writes each bin as `OUT/bins/<bin>.fa`, per sample with `--separator`
-  (`<sample>_<bin>.fa`, as the benchmark scores bins; `cloverbin.io.write_bin_fastas`),
-  unless `--no-fasta`.
+  `bins.tsv` it writes each bin as `OUT/bins/<bin>.fa` (`cloverbin.io.write_bin_fastas`;
+  with `--separator` every bin is one sample's, `<sample>_<bin>`), unless `--no-fasta`.
 - `cloverbin contigs --out FILE SAMPLE=FASTA ...`: per-sample assemblies joined into one
   multi-split FASTA with sample-prefixed ids (`cloverbin.io.join_assemblies`).
 - `cloverbin refs [--refs DIR] [--from FILE]`: download (or copy) the marker panel's HMM file,
@@ -161,10 +160,7 @@ def main(argv: list[str] | None = None) -> int:
             sources = [Path(args.contigs)]
             if (Path(args.out) / "reassembled.fna").exists() and config.reassemble != "off":
                 sources.append(Path(args.out) / "reassembled.fna")
-            write_bin_fastas(
-                result.binning, sources, Path(args.out) / "bins",
-                separator=args.separator, min_bp=config.min_bin_bp,
-            )  # fmt: skip
+            write_bin_fastas(result.binning, sources, Path(args.out) / "bins")
         json.dump(result.stats, sys.stdout, indent=1)
         sys.stdout.write("\n")
     elif args.command == "contigs":

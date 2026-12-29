@@ -14,15 +14,22 @@ per sample. E051 also had cluster-and-split (VAMB's multi-split mode: one graph
 and its clusterings over all samples, then every cluster split by sample).
 E053 deleted it: its extra genomes did not pay for its runtime (Git keeps it).
 
+The finished binning is split by sample too (`bins_by_sample`, D066): the pooled pass's bins
+hold one genome's contigs from several samples, and each sample's part is one bin, named
+`<sample>_<bin>`, as the harness scores bins. Parts under the smallest bin size are left out,
+as the harness leaves them unscored.
+
 Inputs: contig ids and the separator; Leiden label matrices (runs x contigs);
-kNN edges; candidate pools. Outputs: per-contig sample codes, label matrices
-whose clusters never span samples, same-sample edges, and the pool grouped by
-sample. With one sample every function leaves its input as it is.
+kNN edges; candidate pools; a binning with its contigs' lengths. Outputs: per-contig sample
+codes, label matrices whose clusters never span samples, same-sample edges, the pool grouped
+by sample, and the per-sample binning. With one sample every function but `bins_by_sample`
+leaves its input as it is.
 """
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections import defaultdict
+from collections.abc import Mapping, Sequence
 
 import numpy as np
 
@@ -83,3 +90,24 @@ def pool_by_sample(
             raise ValueError(f"candidate {name} mixes samples {np.unique(found).tolist()}")
         parts[int(found[0])].append((name, members))
     return parts
+
+
+def bins_by_sample(
+    binning: Mapping[str, str], separator: str, lengths: Mapping[str, int], min_bp: int
+) -> dict[str, str]:
+    """Each bin split by sample: {contig: "<sample>_<bin>"}, parts under `min_bp` left out.
+
+    The sample is the id up to the first separator ("S6C123" -> "S6"). Raises ValueError for
+    a binned contig without the separator.
+    """
+    parts: dict[str, list[str]] = defaultdict(list)
+    for contig, label in binning.items():
+        if separator not in contig:
+            raise ValueError(f"contig {contig!r} has no sample separator {separator!r}")
+        parts[f"{contig.split(separator, 1)[0]}_{label}"].append(contig)
+    return {
+        contig: label
+        for label, contigs in parts.items()
+        if sum(lengths[c] for c in contigs) >= min_bp
+        for contig in contigs
+    }

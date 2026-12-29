@@ -90,19 +90,3 @@ def test_write_bin_fastas_one_file_per_bin(tmp_path):
         write_bin_fastas({"zz": "b"}, [contigs], tmp_path / "missing")
     with pytest.raises(ValueError, match="share the file name"):
         write_bin_fastas({"a": "x/1", "b": "x_1"}, [contigs], tmp_path / "clash")
-
-
-def test_write_bin_fastas_splits_bins_by_sample(tmp_path):
-    contigs = tmp_path / "contigs.fna"
-    contigs.write_text(">S1Ca\nACGTACGT\n>S2Ca\nACGTACGT\n>S2Cb\nGG\n>S1Cc\nTTTTTTTT\n")
-    # A pooled bin holding one genome's contigs from two samples gives one file per sample;
-    # S2's part of bin p (10 bp) and S1's bin q (8 bp) are kept, a part under min_bp is not.
-    binning = {"S1Ca": "p", "S2Ca": "p", "S2Cb": "p", "S1Cc": "q"}
-    out = tmp_path / "bins"
-    assert write_bin_fastas(binning, [contigs], out, separator="C", min_bp=8) == 3
-    assert sorted(f.name for f in out.glob("*.fa")) == ["S1_p.fa", "S1_q.fa", "S2_p.fa"]
-    assert (out / "S2_p.fa").read_text() == ">S2Ca\nACGTACGT\n>S2Cb\nGG\n"
-    assert write_bin_fastas(binning, [contigs], out, separator="C", min_bp=9) == 1  # S2_p only
-    assert [f.name for f in out.glob("*.fa")] == ["S2_p.fa"]
-    with pytest.raises(ValueError, match="no sample separator"):
-        write_bin_fastas({"a": "p"}, [contigs], out, separator="C")
