@@ -66,7 +66,93 @@ runs D1 only, and D2 waits for the owner.
 
 ## Results
 
-(pending)
+Every number below has its run id in `results/runs.jsonl`. "Ours" is the released default
+(D062) from commits 7e200eb (A), 0c3549a (B), 62d6018 (C) and 2d8d372 (D); `src/binner` and
+`configs/default.yaml` are identical in all four. Baselines in B ran from 62d6018.
+
+### A. Sealed CAMI II test sites (truth; one access each, `results/test-ledger.jsonl`)
+
+| Urogenital (9 samples) | NC | MQ | purity | assigned | NC ≥ 2 kb |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| **ours** (`20261227T234444Z-aa4f18`) | **152** | **178** | **0.966** | **0.847** | **163** |
+| v0, M2 (E052, `20261203T231642Z-3a7d1d`) | 125 | 168 | 0.960 | 0.747 | 136 |
+| SemiBin2 (E052, `20261204T013010Z-735357`) | 113 | 145 | 0.916 | 0.778 | 117 |
+| VAMB (E052, `20261204T012948Z-b8224a`) | 102 | 133 | 0.868 | 0.770 | 111 |
+| MetaBAT2 (E052, `20261204T013348Z-45569f`) | 96 | 126 | 0.887 | 0.735 | 102 |
+| *published, TaxVAMB 2026, ≥ 2 kb:* TaxVAMB / VAMB / COMEBin / MetaBAT2 | | | | | *142–154 / 124 / 116 / 71* |
+
+| Airways (10 samples) | NC | MQ | purity | assigned | NC ≥ 2 kb |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| **ours** (`20261228T035741Z-780544`) | **163** | **223** | 0.948 | **0.455** | 185 |
+| v0, M2 (E052, `20261203T224703Z-b2e617`) | 125 | 190 | **0.961** | 0.356 | 163 |
+| SemiBin2 (E052, `20261204T020842Z-546524`) | 103 | 171 | 0.805 | 0.433 | 111 |
+| VAMB (E052, `20261204T004512Z-340b75`) | 81 | 139 | 0.781 | 0.378 | 107 |
+| MetaBAT2 (E052, `20261204T010427Z-15a6c2`) | 60 | 108 | 0.739 | 0.323 | 65 |
+| *published, TaxVAMB 2026, ≥ 2 kb:* TaxVAMB / COMEBin | | | | | ***238** / 145* |
+
+- Ours is ahead of SemiBin2, VAMB and MetaBAT2 on both sites, by 39 and 60 NC over SemiBin2,
+  with higher purity. Since M2 (v0) the default gained 27 and 38 NC.
+- Against published numbers at ≥ 2 kb (other evaluator runs, labelled): above COMEBin on both
+  (163 vs 116; 185 vs 145) and level with or above TaxVAMB on Urogenital (163 vs 142–154).
+  TaxVAMB's 238 on Airways is far above ours; it uses reference taxonomy, so its fair rival is
+  our taxonomy mode, which was not run on the sealed sites (D2 compares the two on the cohort).
+
+### B. Six held-out people (real reads; CheckM2 1.1.0)
+
+| prjna820119-megahit-n6 | NC | MQ | Q | bins | runtime | peak memory |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| **ours** (`20261228T063015Z-c8f3e6`) | **223** | **369** | **286.8** | 537 | 79 min | 10 GB |
+| SemiBin2 2.6.1 (`20261228T112628Z-0f88af`) | 165 | 355 | 272.3 | 660 | 152 min | 23 GB |
+| SemiBin2 before reclustering (`20261228T112850Z-1494e8`) | 150 | 335 | 255.7 | 649 | | |
+| VAMB 5.0.4 (`20261228T124739Z-a35deb`) | 119 | 324 | 244.4 | 491 | 49 min | 1 GB |
+| MetaBAT2 2.18 (`20261228T131031Z-d63505`) | 52 | 229 | 160.3 | 797 | 4 min | |
+
+- Ours is ahead of every tool run: +58 NC over SemiBin2 (+35%), and ahead on every one of the
+  six people (D26 42 vs 25, D11 39 vs 25, D21 39 vs 33, D23 39 vs 28, D5 34 vs 30, D19 30 vs 24).
+  MQ and Q also lead, so the NC gain is not bins pushed over the line at the expense of others.
+- The lead is larger than on the development cohort (+23%: 325 vs 265), so the cohort-tuned
+  upgrades did not overfit it.
+- Ours takes half SemiBin2's time and less than half its memory on the same machine.
+- COMEBin is not yet run here (see the plan); it is the one strong rival still unmeasured on
+  real reads.
+
+### C. Marine GSA (truth; the non-human site)
+
+| cami2-marine (10 samples) | NC | MQ | Q | purity | assigned | NC ≥ 2 kb | runtime |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| ours (`20261228T152942Z-61efc3`) | 282 | 341 | 311.7 | 0.974 | 0.654 | 249 | 380 min |
+| pre-encoder default (D046; `20261212T232303Z-f2291a`) | **299** | **356** | **326.8** | **0.986** | **0.669** | **254** | 205 min |
+| SemiBin2 (E064, `20261211T211259Z-be3221`) | 122 | 173 | | 0.961 | 0.278 | 139 | |
+
+- Ours is 2.3 times SemiBin2's NC.
+- **A regression by the rule fixed before the runs:** 17 NC (and 0.012 purity) below the
+  pre-encoder default. The encoder, chosen on human gut reads, costs on marine's gold-standard
+  contigs, and it nearly doubles the runtime here (the encoder's features take 135 minutes on
+  18 million contigs).
+- Published marine numbers are not placed: COMEBin's 337 NC is on the pooled co-assembly GSA (a
+  different input), and CompleteBin reports its per-sample multi-sample results relative to the
+  second-best tool and its own upper bound.
+
+### D1. Gastrointestinal GSA (truth; the encoder's before and after)
+
+| cami2-gastrointestinal (10 samples) | NC | MQ | purity | assigned | NC ≥ 2 kb |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| ours (`20261228T232424Z-a0af76`) | **192** | **212** | 0.969 | 0.894 | **199** |
+| pre-encoder default (E069, `20261218T002839Z-6039d5`) | 190 | 211 | **0.981** | **0.898** | 196 |
+| SemiBin2 (E047, `20261130T120351Z-ddeff6`) | 153 | 181 | 0.896 | 0.856 | 159 |
+| VAMB (E047, `20261130T041644Z-114207`) | 125 | 151 | 0.796 | 0.854 | 140 |
+| MetaBAT2 (E047, `20261130T042405Z-30b16d`) | 111 | 149 | 0.804 | 0.824 | 114 |
+
+- NC level with the pre-encoder default (+2), and ahead of SemiBin2 by 39.
+- **Purity is 0.012 lower**, beyond the 0.005 line: a regression by the pre-written rule, the
+  same size as on marine. On gold-standard contigs the encoder trades a little purity for no
+  NC gain; on real reads (B, the cohort, Oral real) it is the source of the lead.
+- The comparison is like for like: both runs bin with the card's depth (E060 mapped it with
+  strobealign `-M 100`); only the encoder's halves come from E078's mapping (`-M 200`).
+
+### D2. The tool's strongest setting on the cohort (development data)
+
+(pending: job 4)
 
 ## Verdict and next
 
