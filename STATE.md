@@ -52,9 +52,9 @@ workflow (`.github/workflows/release.yml`, trusted publishing).
   start (contigs, strobealign, depth, refs download, run) on a two-sample simulation of five
   CAMI II skin genomes in 3.5 minutes and 1 GB, writing 9 per-sample bins of the planted
   genomes' sizes. The quick start on real reads, and on Apple Silicon, is still to do.
-- *Open:* the author is "Rasmus" on PyPI 1.0.0 (a version's metadata cannot change); the owner
-  wants the full name: put it in CITATION.cff and pyproject.toml once they give its exact
-  spelling (PyPI shows it from the next release).
+- *Author:* Rasmus Allesøe Nielsen, in CITATION.cff (family name "Allesøe Nielsen"), LICENSE and
+  pyproject.toml since 2026-12-29. PyPI 1.0.0 still says "Rasmus" (a published version's
+  metadata cannot change); it shows the full name from the next release.
 
 ## Configs
 
@@ -87,13 +87,12 @@ workflow (`.github/workflows/release.yml`, trusted publishing).
 
 ## Next step: finish publishing, then the new Mac
 
-1. The owner's full name (exact spelling) into CITATION.cff and pyproject.toml.
-2. Bioconda #74122: fix what its CI or reviewers ask; after the merge, update the README
+1. Bioconda #74122: fix what its CI or reviewers ask; after the merge, update the README
    (install line, PyPI and Bioconda badges); PyPI shows the new README from the next release.
-3. Before 2027-01-12: the credits cover storage only (about $6.5 of bucket and boot disks to
+2. Before 2027-01-12: the credits cover storage only (about $6.5 of bucket and boot disks to
    then); decide which prepared datasets to copy to the owner's Mac (about $0.12/GB egress)
    and whether to delete the public read mirrors (342 GiB, fetchable again; owner's OK).
-4. From 2026-12-30, free, on the owner's new Mac (M5 Pro, 48 GB) and Kaggle: the quick start on
+3. From 2026-12-30, free, on the owner's new Mac (M5 Pro, 48 GB) and Kaggle: the quick start on
    real reads with pixi and pip on Apple Silicon; COMEBin and TaxVAMB on the six people (E078's
    addendum); then v1.1 (the encoder's purity on gold-standard contigs).
 

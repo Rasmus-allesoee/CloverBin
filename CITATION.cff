@@ -4,6 +4,7 @@ title: "CloverBin: metagenomic genome binning with contrastive learning, overlap
 type: software
 authors:
   - given-names: Rasmus
+    family-names: Allesøe Nielsen
     alias: Rasmus-allesoee
 version: 1.0.0
 date-released: 2026-12-29

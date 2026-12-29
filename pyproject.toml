@@ -9,7 +9,7 @@ description = "Metagenomic genome binning with contrastive learning, overlap-lin
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
-authors = [{ name = "Rasmus" }]
+authors = [{ name = "Rasmus Allesøe Nielsen" }]
 requires-python = ">=3.11"
 keywords = ["metagenomics", "binning", "metagenome-assembled genomes", "MAG", "contrastive learning"]
 classifiers = [
