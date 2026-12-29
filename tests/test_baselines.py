@@ -493,3 +493,14 @@ def test_cli_baseline_taxvamb_with_depth_and_taxonomy(workspace, tmp_path):
     assert record["tool"] == "taxvamb" and record["env"] == "vamb"
     assert record["inputs"]["taxonomy"]["path"].endswith("metabuli.tsv")
     assert bins(out / "bins.tsv") == EXPECTED["taxvamb"]
+
+
+def test_only_semibin2_needs_the_cards_split_contig_depth(workspace):
+    # The card declares split-contig depth that is not on disk (E078: the cohort's TaxVAMB).
+    card = workspace / "cards" / "toy-ms.yaml"
+    card.write_text(card.read_text().replace("bams: bam}", "bams: bam, split_depth: split_depth}"))
+    ds = load_registry()["toy-ms"]
+    record = run_baseline("vamb", ds, workspace / "out" / "vamb", threads=1)
+    assert record["inputs"]["split_depth"] == []
+    with pytest.raises(SystemExit, match="no split-contig depth files"):
+        run_baseline("semibin2", ds, workspace / "out" / "semibin2", threads=1, ignore_bams=True)
