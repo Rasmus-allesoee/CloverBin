@@ -44,9 +44,9 @@ log: `docs/figures/make_figures.py --png`.
   Silicon only (the README says so).
 - *Bioconda:* bioconda/bioconda-recipes#74122 (fork `Rasmus-allesoee/bioconda-recipes`, branch
   `add-cloverbin`), moved to 1.0.1 on 2026-12-30 (commit 4a37151: version, the tag archive's
-  sha256 `b65190b8…1ca2`, `rich >=13.7`); its checks were running then. **It is not yet in the
-  reviewers' queue:** once the checks pass, the comment `@BiocondaBot please add label` asks for a
-  review (their pull request template), and it has never been posted. It needs the owner's OK.
+  sha256 `b65190b8…1ca2`, `rich >=13.7`). All its checks pass, and since 2026-12-30 it carries the
+  label `please review & merge` (asked for with `@BiocondaBot please add label`), so it is in the
+  reviewers' queue. A Bioconda member must approve and merge it.
 - *Known:* strobealign 0.20.0 crashes with `-U` and `-N` on a pair without any alignment record;
   `cloverbin map` does not use `-U`. *Not yet tried:* the quick start on Apple Silicon,
   `cloverbin map` with tens of samples, and a whole dataset of full-depth reads.
@@ -88,8 +88,7 @@ log: `docs/figures/make_figures.py --png`.
 
 ## Next step: finish publishing, then the new Mac
 
-1. Bioconda #74122: when its checks pass, ask for the review label (above, owner's OK); fix what
-   its reviewers ask; after the merge, update the README
+1. Bioconda #74122 waits for a reviewer: fix what they ask; after the merge, update the README
    (install line, PyPI and Bioconda badges); PyPI shows the new README from the next release.
 2. Before 2027-01-12: the credits cover storage only (about $6.5 of bucket and boot disks to
    then); decide which prepared datasets to copy to the owner's Mac (about $0.12/GB egress)
