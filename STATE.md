@@ -3,7 +3,7 @@
 Overwrite this file at the end of every session. Aim for about 60 lines, but
 never drop useful, valid information to meet it (AGENTS.md).
 
-**CloverBin v1.0.0 is released on GitHub and PyPI (D065); Bioconda is under review. M3 is closed (D064): v1 leads every binner we ran, on every human dataset** (`experiments/E078-m3-milestone/`; every number below is in `results/runs.jsonl`).
+**CloverBin v1.0.1 is released on GitHub and PyPI (D065–D068); Bioconda has 1.0.0 under review. M3 is closed (D064): v1 leads every binner we ran, on every human dataset** (`experiments/E078-m3-milestone/`; every number below is in `results/runs.jsonl`).
 
 | Dataset | v1 default (D062) | Others on the same contigs |
 | --- | --- | --- |
@@ -23,59 +23,38 @@ never drop useful, valid information to meet it (AGENTS.md).
   122), +33 NC in the taxonomy mode. It stays an option (D061, D064).
 - *Cost:* seven jobs, 31.3 VM-hours on c3d-highmem-16 Spot, about $9.
 
-## v1.0.0: CloverBin (D065)
+## CloverBin 1.0.1 (D065–D068)
 
 The owner named the tool **CloverBin** (Contrastive Learning, OVErlap-linked co-assembly,
 Recruitment); licence MIT. Package and CLI `cloverbin` (`src/cloverbin`, `$CLOVERBIN_REFS`);
-the harness stays in the repository (`pixi run binbench`, never shipped). `cloverbin run` now
-writes one FASTA per bin and sample (`bins/<sample>_<bin>.fa`, as the harness scores bins;
-`--no-fasta` skips). README rewritten with figures
-from the run log (`docs/figures/make_figures.py --png`), CITATION.cff, CHANGELOG.md, and a PyPI
-workflow (`.github/workflows/release.yml`, trusted publishing).
+the harness stays in the repository (`pixi run binbench`, never shipped). Figures from the run
+log: `docs/figures/make_figures.py --png`.
 
-**Release status (2026-12-29):**
-- *Repository:* the owner renamed it to **`Rasmus-allesoee/CloverBin`** (old links redirect;
-  `origin` points at the new name). The local folder is still `binner`.
-- *Tag and GitHub release:* `v1.0.0` on bbed29e, with the wheel and sdist:
-  https://github.com/Rasmus-allesoee/CloverBin/releases/tag/v1.0.0. CI passed.
-- *PyPI: published.* https://pypi.org/project/cloverbin/ (1.0.0, wheel and sdist), through the
-  trusted publisher the owner added (run 52542808104, attempt 2). `pip install cloverbin==1.0.0`
-  in a clean environment reran the smoke test with the same 9 bins. PyPI has no recent PyTorch
-  for Intel Macs, so `pip install` works on Linux and Apple Silicon only (the README says so).
-  The trusted publisher must name the repository `CloverBin` for the next release; it worked
-  after the rename, so it does (check on PyPI if a later publish fails).
+**Release status (2026-12-30):**
+- *1.0.1:* tag `v1.0.1` on e590802, GitHub release with the wheel and sdist, and PyPI through the
+  trusted publisher (release run 52649752971). It holds D066 (bins named by sample), D067 (live
+  display, summary, `--json`) and D068 (`cloverbin map`, `cloverbin show`). The built wheel ran
+  contigs, map, run and show on the mock data, and its bins are byte-identical to v1.0.0's;
+  PyPI's package equals that wheel. Binning is unchanged, so E078's numbers hold for it.
+- *To release:* set the version in `pyproject.toml`, `src/cloverbin/__init__.py` and
+  `CITATION.cff` (a test checks they agree and that the changelog has it), push, wait for the
+  checks, tag `vX.Y.Z`, then `gh release create`; publishing the release starts PyPI's workflow.
+- *Repository:* `Rasmus-allesoee/CloverBin` (old links redirect); the local folder is still
+  `binner`. PyPI has no recent PyTorch for Intel Macs, so `pip install` works on Linux and Apple
+  Silicon only (the README says so).
 - *Bioconda:* bioconda/bioconda-recipes#74122 (fork `Rasmus-allesoee/bioconda-recipes`, branch
-  `add-cloverbin`). The rename changed the tag archive's top folder and so its checksum; the
-  recipe now uses the CloverBin URL and sha256 `b50e7d5c…8d8d`. Lint passed before that fix;
-  its builds rerun. A maintainer must review and merge it.
-- *Checked before release:* 266 tests; the wheel in a clean environment ran the whole quick
-  start (contigs, strobealign, depth, refs download, run) on a two-sample simulation of five
-  CAMI II skin genomes in 3.5 minutes and 1 GB, writing 9 per-sample bins of the planted
-  genomes' sizes. The quick start on real reads, and on Apple Silicon, is still to do.
-- *Unreleased, for 1.0.1 (D066):* every bin in `bins.tsv` is one sample's, named
-  `<sample>_<bin>` (parts under 200 kb left out), so `bins.tsv`, the FASTA files and
-  `run.json`'s `bins` agree with what the harness scored; the README says each bin holds one
-  sample's contigs. Scores do not change (the harness already split bins this way).
-- *Also unreleased, for 1.0.1 (D067):* `cloverbin run` has a live progress display, a final
-  summary, `--json`, `cloverbin.log` and `bin_info.tsv`; bin names agree in every file; `samples`
-  counts samples; `binner_version` is `cloverbin_version`. Bins are byte-identical to before on
-  the mock data (`scratch/mock`, local: two simulated samples, made by `make_mock.py`). **The
-  1.0.1 Bioconda recipe needs `rich` as a run requirement.** strobealign 0.20.0 crashes with `-U`
-  and `-N` on a pair without any alignment record (seen only on simulated reads whose fragments
-  all had one length); dropping `-U` avoids it.
-- *Also unreleased, for 1.0.1 (D068):* `cloverbin map` (reads to both depth tables in one command,
-  live, resumable, without `-U`), `cloverbin show`, the bins so far and a clustering picture in
-  `cloverbin run`, input files checked against each other in the first step, default refs folder
-  `~/cloverbin-refs`. On the mock data depth and bins are byte-identical to before. Tried on two
-  real gut samples on 2026-12-30 (D068 has what changed); *not yet tried:* tens of samples, and a
-  whole dataset of full-depth reads. The README on
-  GitHub describes `cloverbin map`, which PyPI's 1.0.0 lacks (it says so): release 1.0.1 soon.
+  `add-cloverbin`), for 1.0.0. Lint and all builds pass (2026-12-30); a maintainer must review and
+  merge it. *To move it to 1.0.1:* the version, the new tag archive's sha256, and `rich` as a run
+  requirement; the owner has not yet decided whether before or after the merge.
+- *Known:* strobealign 0.20.0 crashes with `-U` and `-N` on a pair without any alignment record;
+  `cloverbin map` does not use `-U`. *Not yet tried:* the quick start on Apple Silicon,
+  `cloverbin map` with tens of samples, and a whole dataset of full-depth reads.
+- *Mock data:* `scratch/mock` (local; two simulated samples, made by `make_mock.py`).
 - *Logo (2026-12-30):* a hex sticker after the owner's sketch, `docs/figures/logo.svg`, with
   `logo.png` (README) and `social.png` (GitHub's social preview; only the owner can upload it, in
   the repository's Settings); `python3 docs/figures/make_logo.py --png` draws all three.
 - *Author:* Rasmus Allesøe Nielsen, in CITATION.cff (family name "Allesøe Nielsen"), LICENSE and
-  pyproject.toml since 2026-12-29. PyPI 1.0.0 still says "Rasmus" (a published version's
-  metadata cannot change); it shows the full name from the next release.
+  pyproject.toml.
 
 ## Configs
 
@@ -108,7 +87,7 @@ workflow (`.github/workflows/release.yml`, trusted publishing).
 
 ## Next step: finish publishing, then the new Mac
 
-1. Bioconda #74122: fix what its CI or reviewers ask; after the merge, update the README
+1. Bioconda #74122: move it to 1.0.1 (above), fix what its reviewers ask; after the merge, update the README
    (install line, PyPI and Bioconda badges); PyPI shows the new README from the next release.
 2. Before 2027-01-12: the credits cover storage only (about $6.5 of bucket and boot disks to
    then); decide which prepared datasets to copy to the owner's Mac (about $0.12/GB egress)
