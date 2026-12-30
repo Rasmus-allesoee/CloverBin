@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased (1.0.1)
+## 1.0.1 (2026-12-30)
+
+One command from reads to depth, a live display, and one set of bin names. Binning itself is
+unchanged: the same input gives the same bins as 1.0.0, now named by sample.
 
 - Every bin in `bins.tsv` is one sample's and is named by it (`S1_bin_00012`,
   `S2_pooled_00007`), as the benchmark scores bins (D066). Before, the co-assembly step's bins

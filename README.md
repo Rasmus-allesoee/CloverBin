@@ -160,7 +160,7 @@ cloverbin contigs --out contigs.fna S1=S1.contigs.fa S2=S2.contigs.fa S3=S3.cont
 ```
 
 **2. Map every sample's reads** to all contigs with strobealign and compute their depth.
-(`cloverbin map` is new since 1.0.0; there, use the [steps by hand](#mapping-by-hand).)
+(It needs version 1.0.1 or newer; you can also take the [steps by hand](#mapping-by-hand).)
 
 ```bash
 cloverbin map --contigs contigs.fna --separator C --threads 16 --out mapped \

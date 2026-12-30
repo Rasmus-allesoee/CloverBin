@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "cloverbin"
-version = "1.0.0"
+version = "1.0.1"
 description = "Metagenomic genome binning with contrastive learning, overlap-linked co-assembly and recruitment"
 readme = "README.md"
 license = "MIT"

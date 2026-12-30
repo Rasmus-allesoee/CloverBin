@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import dataclasses
+import tomllib
 from pathlib import Path
 
 import pytest
+import yaml
 
+import cloverbin
 from cloverbin import cli
 from cloverbin.pipeline import Config
 from cloverbin.presets import PRESETS, preset_path
@@ -72,3 +75,10 @@ def test_run_takes_a_preset_name_a_file_and_the_reassemble_flag(
     assert captured["config"] == Config(min_bin_bp=0)
     with pytest.raises(SystemExit):
         cli.main([*argv, "--config", "nonesuch"])
+
+
+def test_the_version_is_the_same_everywhere():
+    project = tomllib.loads((REPO / "pyproject.toml").read_text())["project"]
+    citation = yaml.safe_load((REPO / "CITATION.cff").read_text())
+    assert project["version"] == cloverbin.__version__ == citation["version"]
+    assert f"## {cloverbin.__version__} (" in (REPO / "CHANGELOG.md").read_text()
