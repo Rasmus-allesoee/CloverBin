@@ -1,4 +1,4 @@
-# CloverBin
+# CloverBin <img src="https://raw.githubusercontent.com/Rasmus-allesoee/CloverBin/main/docs/figures/logo.png" align="right" height="160" alt="CloverBin logo">
 
 **Metagenomic genome binning with contrastive learning, overlap-linked co-assembly and
 recruitment.**

@@ -70,6 +70,9 @@ workflow (`.github/workflows/release.yml`, trusted publishing).
   real gut samples on 2026-12-30 (D068 has what changed); *not yet tried:* tens of samples, and a
   whole dataset of full-depth reads. The README on
   GitHub describes `cloverbin map`, which PyPI's 1.0.0 lacks (it says so): release 1.0.1 soon.
+- *Logo (2026-12-30):* a hex sticker after the owner's sketch, `docs/figures/logo.svg`, with
+  `logo.png` (README) and `social.png` (GitHub's social preview; only the owner can upload it, in
+  the repository's Settings); `python3 docs/figures/make_logo.py --png` draws all three.
 - *Author:* Rasmus Allesøe Nielsen, in CITATION.cff (family name "Allesøe Nielsen"), LICENSE and
   pyproject.toml since 2026-12-29. PyPI 1.0.0 still says "Rasmus" (a published version's
   metadata cannot change); it shows the full name from the next release.

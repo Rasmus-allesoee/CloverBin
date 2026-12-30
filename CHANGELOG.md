@@ -30,6 +30,7 @@
 - `run.json`: `summary`, `status`, `command` and `diagnostics` are new; `samples` counts samples
   (depth columns moved to `depth_columns`); `binner_version` is now `cloverbin_version`.
 - `cloverbin --help` answers at once. New dependency: `rich`.
+- A logo: `docs/figures/logo.svg` (drawn by `docs/figures/make_logo.py`), shown in the README.
 - The repository moved to `Rasmus-allesoee/CloverBin`; the author's full name is in the
   package metadata.
 
