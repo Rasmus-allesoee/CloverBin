@@ -3,7 +3,7 @@
 Overwrite this file at the end of every session. Aim for about 60 lines, but
 never drop useful, valid information to meet it (AGENTS.md).
 
-**CloverBin v1.0.1 is released on GitHub and PyPI (D065–D068); Bioconda has 1.0.0 under review. M3 is closed (D064): v1 leads every binner we ran, on every human dataset** (`experiments/E078-m3-milestone/`; every number below is in `results/runs.jsonl`).
+**CloverBin v1.0.1 is released on GitHub and PyPI (D065–D068); Bioconda is under review. M3 is closed (D064): v1 leads every binner we ran, on every human dataset** (`experiments/E078-m3-milestone/`; every number below is in `results/runs.jsonl`).
 
 | Dataset | v1 default (D062) | Others on the same contigs |
 | --- | --- | --- |
@@ -43,9 +43,10 @@ log: `docs/figures/make_figures.py --png`.
   `binner`. PyPI has no recent PyTorch for Intel Macs, so `pip install` works on Linux and Apple
   Silicon only (the README says so).
 - *Bioconda:* bioconda/bioconda-recipes#74122 (fork `Rasmus-allesoee/bioconda-recipes`, branch
-  `add-cloverbin`), for 1.0.0. Lint and all builds pass (2026-12-30); a maintainer must review and
-  merge it. *To move it to 1.0.1:* the version, the new tag archive's sha256, and `rich` as a run
-  requirement; the owner has not yet decided whether before or after the merge.
+  `add-cloverbin`), moved to 1.0.1 on 2026-12-30 (commit 4a37151: version, the tag archive's
+  sha256 `b65190b8…1ca2`, `rich >=13.7`); its checks were running then. **It is not yet in the
+  reviewers' queue:** once the checks pass, the comment `@BiocondaBot please add label` asks for a
+  review (their pull request template), and it has never been posted. It needs the owner's OK.
 - *Known:* strobealign 0.20.0 crashes with `-U` and `-N` on a pair without any alignment record;
   `cloverbin map` does not use `-U`. *Not yet tried:* the quick start on Apple Silicon,
   `cloverbin map` with tens of samples, and a whole dataset of full-depth reads.
@@ -87,7 +88,8 @@ log: `docs/figures/make_figures.py --png`.
 
 ## Next step: finish publishing, then the new Mac
 
-1. Bioconda #74122: move it to 1.0.1 (above), fix what its reviewers ask; after the merge, update the README
+1. Bioconda #74122: when its checks pass, ask for the review label (above, owner's OK); fix what
+   its reviewers ask; after the merge, update the README
    (install line, PyPI and Bioconda badges); PyPI shows the new README from the next release.
 2. Before 2027-01-12: the credits cover storage only (about $6.5 of bucket and boot disks to
    then); decide which prepared datasets to copy to the owner's Mac (about $0.12/GB egress)
