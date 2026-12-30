@@ -113,8 +113,10 @@ CloverBin needs Python 3.11 or newer and runs on Linux and macOS (CPU only). Bes
 package you need [strobealign](https://github.com/ksahlin/strobealign) to map reads; the
 options also use minimap2, SPAdes and Metabuli.
 
-**Conda (Bioconda).** The simplest route, which also installs strobealign, minimap2 and SPAdes.
-The recipe was submitted with v1.0.0; until Bioconda has merged it, use pip or pixi.
+**Conda (Bioconda), coming soon.** The simplest route, which also installs strobealign, minimap2
+and SPAdes. Version 1.0.1 is
+[waiting for Bioconda's review](https://github.com/bioconda/bioconda-recipes/pull/74122), so the
+commands below don't work yet. Until then, use pip or pixi.
 
 ```bash
 conda create -n cloverbin -c conda-forge -c bioconda cloverbin
