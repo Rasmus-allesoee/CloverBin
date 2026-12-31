@@ -1,9 +1,9 @@
-# State — 2026-12-30
+# State — 2026-12-31
 
 Overwrite this file at the end of every session. Aim for about 60 lines, but
 never drop useful, valid information to meet it (AGENTS.md).
 
-**CloverBin v1.0.1 is released on GitHub and PyPI (D065–D068); Bioconda is under review. M3 is closed (D064): v1 leads every binner we ran, on every human dataset** (`experiments/E078-m3-milestone/`; every number below is in `results/runs.jsonl`).
+**CloverBin v1.0.1 is released on GitHub, PyPI and Bioconda (D065–D068). M3 is closed (D064): v1 leads every binner we ran, on every human dataset** (`experiments/E078-m3-milestone/`; every number below is in `results/runs.jsonl`).
 
 | Dataset | v1 default (D062) | Others on the same contigs |
 | --- | --- | --- |
@@ -42,14 +42,14 @@ log: `docs/figures/make_figures.py --png`.
 - *Repository:* `Rasmus-allesoee/CloverBin` (old links redirect); the local folder is still
   `binner`. PyPI has no recent PyTorch for Intel Macs, so `pip install` works on Linux and Apple
   Silicon only (the README says so).
-- *Bioconda:* bioconda/bioconda-recipes#74122 (fork `Rasmus-allesoee/bioconda-recipes`, branch
-  `add-cloverbin`), moved to 1.0.1 on 2026-12-30 (commit 4a37151: version, the tag archive's
-  sha256 `b65190b8…1ca2`, `rich >=13.7`). All its checks pass, and since 2026-12-30 it carries the
-  label `please review & merge` (asked for with `@BiocondaBot please add label`), so it is in the
-  reviewers' queue. A Bioconda member must approve and merge it.
+- *Bioconda:* bioconda/bioconda-recipes#74122 was approved and merged on 2026-12-30, and 1.0.1 is
+  on the channel. `conda create --dry-run` finds a solution for linux-64, osx-64 and osx-arm64; a
+  full conda install has not been tried. For a new version, change the recipe's version, sha256
+  and dependencies in a pull request, then comment `@BiocondaBot please add label`.
 - *Known:* strobealign 0.20.0 crashes with `-U` and `-N` on a pair without any alignment record;
-  `cloverbin map` does not use `-U`. *Not yet tried:* the quick start on Apple Silicon,
-  `cloverbin map` with tens of samples, and a whole dataset of full-depth reads.
+  `cloverbin map` does not use `-U`. *Not yet tried:* `pip install` on Apple Silicon
+  (the pixi route works), `cloverbin map` with tens of samples, and a whole dataset of full-depth
+  reads.
 - *Mock data:* `scratch/mock` (local; two simulated samples, made by `make_mock.py`).
 - *Logo (2026-12-30):* a hex sticker after the owner's sketch, `docs/figures/logo.svg`, with
   `logo.png` (README) and `social.png` (GitHub's social preview; only the owner can upload it, in
@@ -76,6 +76,22 @@ log: `docs/figures/make_figures.py --png`.
   and `runs-2026-12a.jsonl`; close a new part before the active file passes 1 MB.
 - **Downloads to the Mac:** `gcloud storage cat URL > file` for files over about 50 MB.
 
+## The owner's Mac (since 2026-12-31)
+
+- **Apple M5 Pro** (arm64, 15 cores, 48 GB, about 700 GB free); it replaced the Intel Mac. The
+  default pixi environment was built with `pixi install --locked`; `pixi.lock` is unchanged. All
+  326 tests pass (3 skipped, they need the prep environment). `data/`, `runs/` and `scratch/`
+  came over intact, and the GitHub and Google Cloud logins work.
+- **Same bins without the encoder:** `configs/e053.yaml` on the three MAM datasets gives the bins
+  of `20261204T130213Z-4ba9f1`, `20261204T130303Z-3fe28e` and `20261204T130830Z-a975c0` exactly.
+- **Not the same bins with the encoder:** Apple Silicon has no MKL build of PyTorch, so the same
+  seed trains slightly different networks. On the mock data (8 genomes, seed 0) the Intel Mac
+  recovered 8 NC and the M5 6; seven other seeds on the M5 gave 6 to 8. The M5 repeats itself
+  exactly, at any thread count. *Not yet checked:* the default config on a real benchmark there.
+  Until then, do not mix M5 and VM encoder runs in one comparison.
+- **Missing on it:** Rust (the tools built in `scratch/E058` to `scratch/E065` are Intel-only;
+  their sources are in `experiments/`) and Rosetta.
+
 ## Cloud
 
 - **VMs:** `dl-binner-cpu` and `dl-binner-c3d`, both TERMINATED; two 30 GB boot disks
@@ -86,10 +102,10 @@ log: `docs/figures/make_figures.py --png`.
   Before then, choose which prepared datasets to copy to the owner's Mac (about $0.12/GB);
   deleting the public read mirrors (fetchable again from CAMI and ENA) needs the owner's OK.
 
-## Next step: finish publishing, then the new Mac
+## Next step: the new Mac
 
-1. Bioconda #74122 waits for a reviewer: fix what they ask; after the merge, update the README
-   (install line, PyPI and Bioconda badges); PyPI shows the new README from the next release.
+1. On the owner's M5 Mac: the default config on a real benchmark (`cami2-oral-megahit`; the VM
+   took 56 minutes) against the logged runs, to show its encoder runs are as good as the VM's.
 2. Before 2027-01-12: the credits cover storage only (about $6.5 of bucket and boot disks to
    then); decide which prepared datasets to copy to the owner's Mac (about $0.12/GB egress)
    and whether to delete the public read mirrors (342 GiB, fetchable again; owner's OK).
@@ -99,7 +115,7 @@ log: `docs/figures/make_figures.py --png`.
    the next experiment, not yet decided: strain purity on real data (polymorphic sites per
    bin, CloverBin against SemiBin2, pooled pass on and off; `docs/plan.md`, M4 and later).
 
-> Continue in the CloverBin repo. Read STATE.md and AGENTS.md. Check the Bioconda pull request
-> #74122 and answer its CI or reviewers; after it merges, update the README's install section
-> and badges. Then, on the owner's new Apple Silicon Mac, run the README's quick start end to
-> end on a real sample pair (pixi and pip) and record the runtime. No VM spend.
+> Continue in the CloverBin repo. Read STATE.md and AGENTS.md. On the owner's M5 Mac, run
+> `configs/default.yaml` on `cami2-oral-megahit` with `binbench run`, after telling the owner the
+> expected time and load, and compare NC, MQ and purity with the logged runs of the same recipe
+> and their spread between seeds. No VM spend.

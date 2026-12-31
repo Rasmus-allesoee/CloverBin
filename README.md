@@ -4,6 +4,8 @@
 recruitment.**
 
 [![checks](https://github.com/Rasmus-allesoee/CloverBin/actions/workflows/ci.yml/badge.svg)](https://github.com/Rasmus-allesoee/CloverBin/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/pypi/v/cloverbin)](https://pypi.org/project/cloverbin/)
+[![Bioconda](https://img.shields.io/conda/vn/bioconda/cloverbin?label=bioconda)](https://anaconda.org/bioconda/cloverbin)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/Rasmus-allesoee/CloverBin/blob/main/LICENSE)
 ![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)
 
@@ -113,10 +115,8 @@ CloverBin needs Python 3.11 or newer and runs on Linux and macOS (CPU only). Bes
 package you need [strobealign](https://github.com/ksahlin/strobealign) to map reads; the
 options also use minimap2, SPAdes and Metabuli.
 
-**Conda (Bioconda), coming soon.** The simplest route, which also installs strobealign, minimap2
-and SPAdes. Version 1.0.1 is
-[waiting for Bioconda's review](https://github.com/bioconda/bioconda-recipes/pull/74122), so the
-commands below don't work yet. Until then, use pip or pixi.
+**Conda (Bioconda).** The simplest route, which also installs strobealign, minimap2 and SPAdes
+(Linux, Intel and Apple Silicon Macs):
 
 ```bash
 conda create -n cloverbin -c conda-forge -c bioconda cloverbin
