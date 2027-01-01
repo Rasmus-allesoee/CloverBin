@@ -124,7 +124,43 @@ account; each offer is one per person.
 | **Kaggle** | [CPU or GPU notebooks](https://www.kaggle.com/docs/notebooks): 4 cores, 29 to 30 GB, 12 hours a session | Good for COMEBin and TaxVAMB; slow for our benchmark. The weekly GPU allowance (about 30 hours) is from other sites | No |
 
 A second Google free trial is [not possible](https://docs.cloud.google.com/free/docs/free-cloud-features)
-for a former customer. None of these offers has been tried yet.
+for a former customer. None of these offers has been tried yet. The owner chose Oracle on
+2027-01-02 (D071, next section).
+
+## Oracle's free trial (chosen 2027-01-02, D071; not opened yet)
+
+Read on Oracle's pages on 2027-01-02: [FAQ](https://www.oracle.com/cloud/free/faq/),
+[free tier](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier.htm),
+[limits](https://docs.oracle.com/en-us/iaas/Content/General/Concepts/servicelimits.htm),
+[machine types](https://docs.oracle.com/en-us/iaas/Content/Compute/References/computeshapes.htm).
+
+**At sign-up (the owner does this):**
+- **Home region: Germany Central (Frankfurt).** It
+  [cannot be changed later](https://docs.oracle.com/en-us/iaas/Content/Identity/Tasks/managingregions.htm).
+  The machine limits count per data centre ("availability domain"), and Frankfurt has three where
+  Stockholm and Amsterdam have one. So we can run more at once, and try another if one is full.
+- **Card:** a credit card, or a debit card that works like one. Debit cards with a PIN, virtual and
+  prepaid cards are refused. A temporary hold may appear and is not a charge.
+- **One account per person,** and the details must be real.
+- **Never press Upgrade.** Without it the card is not charged. An upgrade cannot be undone.
+
+**What the trial allows:**
+
+| | Limit | Meaning for us |
+| --- | --- | --- |
+| E5 machines (AMD Genoa, the CPU generation of our C3D VM) | 6 OCPUs (12 vCPUs) and 72 GB per data centre | First choice; $0.03 per OCPU-hour and $0.002 per GB-hour, about $0.32/hour at full size |
+| E4 (older) and E6 (newer) | 6 OCPUs each per data centre; 96 and 72 GB | Extra machines for runs whose time we do not compare |
+| Disks | 200 GB per data centre | Enough for prepared data; raw reads go one sample at a time |
+| Downloads from Oracle | [first 10 TB a month free](https://www.oracle.com/cloud/networking/pricing/) | Results can come home daily |
+| GPUs | only by contacting Oracle | Use Kaggle |
+
+- **Run times in the paper** come from one machine type, for every tool. Google's 16-vCPU times and
+  Oracle's 12-vCPU times never share a table.
+- **After 30 days** or $300, no new machines. Data goes within days to weeks and cannot be recovered.
+- **Access for the agent:** SSH with a key made for this, and Oracle's command-line tool. The owner
+  signs in and adds the key; no password or key is ever shared in chat or committed.
+- **Not known until the account exists:** whether the published limits hold for it, whether
+  Frankfurt has free machines, and our speed there.
 
 ## Access
 

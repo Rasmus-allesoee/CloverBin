@@ -60,7 +60,7 @@ The loop is: question → quick test on dev data → note → decision.
 - **Spend in proportion to the decision.** Prove a point on the smallest subset
   of samples or sites that can show it, and pay for full sites only when the
   decision needs them. Prefer runs of a few hours. Weigh what a run teaches
-  against its cost and the time left (credits end 2027-01-12).
+  against its cost and the time left (docs/cloud.md).
 - **Report everything.** Negative and null results get the same note as wins.
 
 ## Hard rules
@@ -83,8 +83,9 @@ The loop is: question → quick test on dev data → note → decision.
    method. Run baselines with their documented recommended settings. The
    headline is the NC genome count; also report MQ, purity, assigned fraction
    and runtime. Never choose a metric after seeing the results.
-5. **Cloud money.** Use Google Cloud Free Trial credits only; they expire
-   2027-01-12. Every VM job must stop the VM by itself when it ends or fails,
+5. **Cloud money.** Use free trial credits only: Google's until they expire on
+   2027-01-12, then Oracle's 30-day trial, never upgraded to a paid account
+   (D071). Every VM job must stop the VM by itself when it ends or fails,
    with a maximum-runtime fallback ([docs/cloud.md](docs/cloud.md)). Stop or
    delete what you start. Ask the owner first before anything that could cost
    real money, delete data that cannot be regenerated, or publish outside this

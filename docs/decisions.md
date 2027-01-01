@@ -4,6 +4,24 @@ Newest first. Record decisions that change direction, defaults or rules: the
 decision, why, the alternatives considered, and when to revisit. Numbering
 continues from dl_binner's D016, so every D-number is unique across both repos.
 
+## D071 — 2027-01-02: Oracle's free trial runs the paper's experiments (the owner)
+
+**Decision.** P3 to P6 run on Oracle's 30-day trial ($300), with Frankfurt as the home region. The
+account is opened only when P0 to P2 are done and the job list is ready, and it is never upgraded
+to a paid one. COMEBin and TaxVAMB run on Kaggle's GPUs. AGENTS.md's rule 5 now names both credits.
+
+**Why.** UCloud was D070's first choice. The owner prefers not to depend on a favour, and expects
+that the agent could not work there as directly as on Google's VMs. Oracle needs only the owner,
+cannot charge the card without an upgrade, and covers the estimated need about three times over.
+
+**Risks.** Sign-up can be refused; a region can run out of machines; 30 days is short if P4 runs
+long. The checklists in plan.md and cloud.md are there for these.
+
+**Alternatives.** Azure's trial (the reserve; useful sizes need an upgrade that can charge the
+card); UCloud, if the co-supervisor offers it.
+
+**Revisit** on the trial's first day, when the real limits and speed are known.
+
 ## D070 — 2027-01-01: the agent drafts the paper, a short full format, and free compute first (the owner)
 
 **Decision.** After reading the roadmap of D069, the owner decided:

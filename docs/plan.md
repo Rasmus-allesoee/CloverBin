@@ -27,39 +27,48 @@ owner's Mac.
 
 | Step | What | Where it runs | Waits for |
 | --- | --- | --- | --- |
-| **P0** | Save what the cloud account holds (**deadline 2027-01-12**) and find new free compute | Mac | the owner's OK for the list and its cost; the owner's email to SDU |
+| **P0** | Save what the cloud account holds. **Deadline 2027-01-12** | Mac | the owner's OK for the list and its cost |
 | **P1** | Make the M5 a benchmark machine we can trust | Mac | P0 for the real cohorts |
 | **P2** | Audit and harden the code; correct our public claims | Mac | nothing |
-| **P3** | Test the main claim: does the co-assembly step earn its place? | free cloud, Mac | P1, compute |
-| **P4** | Upgrade the binning itself (v1.1), at most three experiments | free cloud, Mac | P1, P2 and P5's new test study |
-| **P5** | Strong rivals and a second real study | free GPU (UCloud or Kaggle), Mac | P0 |
-| **P6** | Freeze the version; benchmark and ablation runs | free cloud | P2 to P5, compute |
+| **P3** | Test the main claim: does the co-assembly step earn its place? | Oracle, Mac | P0 to P2 |
+| **P4** | Upgrade the binning itself (v1.1), at most three experiments | Mac first, then Oracle | P1, P2 and P5's new test study |
+| **P5** | Strong rivals and a second real study | Kaggle (GPU), Oracle, Mac | P0 |
+| **P6** | Freeze the version; benchmark and ablation runs | Oracle | P2 to P5 |
 | **P7** | Write | the agent drafts, the owner directs and reviews | P6 (the outline can start now) |
 | **P8** | Post, archive and announce | the owner | P7 and a place to post |
 
 *Money:* the remaining credits pay for storage and P0's download. Everything else
-uses free compute or the owner's Mac (next section). *Dates:* only P0 has one. Once we
-know where the runs happen, the owner can set dates for the rest.
+uses free compute or the owner's Mac (next section). *Dates:* only P0 has one. The
+owner picks the day Oracle's 30 days start, once the list below is done.
 
-### Compute: where the runs happen (D070)
+### Compute: where the runs happen (D070, D071)
 
 **What we need:** roughly 200 hours on 16 vCPUs (about 3,200 vCPU-hours) for P3 to P6, and
 10 to 20 GPU-hours for COMEBin and TaxVAMB. This is a rough estimate. It comes from E078 (one
 seed of everything took 31.3 VM-hours) and P6's 60 hours for the ablation; P6 is about 120 of
 the 200.
 
-**In this order** (limits and sources: [cloud.md](cloud.md), "Free compute after Google's
-credits"):
-1. **UCloud, through the owner's former co-supervisor at SDU.** An SDU researcher can ask
-   for up to 50,000 CPU-hours per half year at any time, about 15 times our need, with an
-   answer expected within two weeks. It has GPUs, and no 30-day clock. The co-supervisor
-   would have to lead the project.
-2. **Oracle's free trial** if UCloud fails: $300 for 30 days, up to 12 x86 vCPUs per machine
-   family, and no charge unless the account is upgraded.
-3. **Azure's trial** as the reserve: $200 for 30 days, but useful sizes need an upgrade to a
-   paid account, where the owner's card pays for anything beyond the credit.
+**Where: Oracle's free trial** (the owner's choice, D071): $300 for 30 days, and no charge
+unless the account is upgraded, which we never do. Limits, sources and the sign-up checklist:
+[cloud.md](cloud.md), "Oracle's free trial".
+- *Enough?* On paper, yes. Our need is about 270 hours on one of its largest trial machines
+  (12 vCPUs, 72 GB, about $0.32/hour), so about $90 of the $300. Several can run at once.
+- *The 30 days are the real limit,* and they start at sign-up. So everything that does not
+  need the cloud comes first.
+- *No GPUs on the trial:* COMEBin and TaxVAMB run on Kaggle.
 
-**Start a 30-day trial only when its jobs are ready to launch.** Each can be used once.
+**Before the owner signs up:**
+1. P0, P1 and P2 are done, and every dataset the runs need is on the Mac.
+2. The time series (P3) and the second study (P5) are chosen, and P4's ideas are tried on
+   small data on the Mac.
+3. The job script for Oracle and the full job list are written, with a time and cost for each.
+
+**The 30 days:** first day, a short test run (setup, speed, same bins twice); first half, P3, P5's
+CPU work and P4; second half, freeze and P6. Copy results to the Mac every day, because Oracle
+deletes them after the trial.
+
+**If Oracle fails** (sign-up refused, or no free machines): Azure's trial, or UCloud if the
+co-supervisor at SDU offers it.
 
 **The Mac** does development, P1, P2 and short runs. No job longer than one night, and a break
 between heavy jobs (the owner's rule). Split long work by dataset and seed, so that it can stop
@@ -208,7 +217,7 @@ person do.
 None of this depends on our version, so it can run beside P2 to P4.
 - **COMEBin on the six held-out people.** The most important missing comparison:
   a strong, recent binner we have not managed to run yet (E048). It needs a GPU
-  (UCloud's, or Kaggle's free ones: 4 CPU cores, 29 GB memory, 12 hours a session)
+  (Kaggle's are free: 4 CPU cores, 29 GB memory, 12 hours a session)
   and the people's reads from ENA.
 - **TaxVAMB on the cohort,** which already has the taxonomic labels it needs,
   against our taxonomy mode. Its published 238 NC on Airways (≥ 2 kb) beats our
@@ -318,9 +327,8 @@ It costs nothing, may take weeks, and decides what is possible. Pages read on
 
 **The owner's first steps:**
 1. Write to the former co-supervisor at SDU (the owner already plans to). One email can ask
-   about three things: a small UCloud project for the benchmark runs; reading the
-   manuscript, as a co-author if they contribute for real; and endorsing an arXiv
-   submission. A real guest affiliation at SDU, if they offer one, would also open bioRxiv.
+   about two things: reading the manuscript, as a co-author if they contribute for real;
+   and endorsing an arXiv submission. We do not ask for compute (D071). A real guest affiliation at SDU, if they offer one, would also open bioRxiv.
 2. Ask bioRxiv by email whether an independent researcher may submit.
 
 **A peer-reviewed paper later: JOSS** (Journal of Open Source Software). It is free, allows a
