@@ -104,21 +104,21 @@ log: `docs/figures/make_figures.py --png`.
   Before then, choose which prepared datasets to copy to the owner's Mac (about $0.12/GB);
   deleting the public read mirrors (fetchable again from CAMI and ENA) needs the owner's OK.
 
-## Next step: the road to a preprint (D069 to D071)
+## Next step: the road to a preprint (D069 to D072)
 
 `docs/plan.md` holds the roadmap, P0 to P8, with what the paper can claim today and what is
 missing. Nothing in it has started.
 
-1. **P0, before 2027-01-12:** list what exists only in the bucket (datasets, cited runs, scores,
-   the cohort's Metabuli labels) with sizes and download cost (about $0.12/GB); the owner approves
-   the list; then copy, check and keep a second copy. Whether to delete the bucket (342 GiB of it
-   public read mirrors) is the owner's decision.
-2. **Compute (D071):** P3 to P6 run on Oracle's free trial. **Do not open it yet:** its 30 days
-   start at sign-up. First finish P0 to P2 and the job list (plan.md, "Compute"); the sign-up
-   checklist is in cloud.md, "Oracle's free trial".
+1. **P0, before 2027-01-12:** the list is made (plan.md, P0): 92 GB to copy, free under Google's 100
+   GB monthly allowance; `scratch/p0/keep.tsv` and `old.tsv` hold the files. **Waiting for the
+   owner's OK to copy.** Then check every checksum and make a second copy. Whether to delete the
+   bucket is the owner's decision.
+2. **Oracle's free trial (D071, D072):** about 20 days of upgrades (P4), then the paper's runs (P6),
+   adjusted as we go. **Do not open it yet:** its 30 days start at sign-up. First finish P0, P1, P2a
+   and a ranked list of upgrade ideas (plan.md, "Compute"); the sign-up checklist is in cloud.md.
    *The owner, any time:* write to the former co-supervisor at SDU about reading or co-authoring
    and an arXiv endorsement, and ask bioRxiv whether an independent researcher may submit.
-3. **Then P1 and P2:** the M5 as a benchmark machine (the default on `cami2-oral-megahit`, CheckM2
+3. **Then P1 and P2a:** the M5 as a benchmark machine (the default on `cami2-oral-megahit`, CheckM2
    and SemiBin2 on the Mac), and the audit. Known findings for P2: the README says the sealed
    sites were "scored once, at the end", but they were opened twice (E052, E078); the encoder
    loads checkpoints with `torch.load(weights_only=False)`; 28 tracked files name the bucket.
@@ -130,7 +130,7 @@ short full paper of about 3,000 words; no job longer than one night on the Mac.
 and 75, 70 and 71 on Oral real (seeds 0, 8, 20). Use at least three seeds for any gain under
 about 10 NC; E076 to E078 assumed a spread of 2–3.
 
-> Continue in the CloverBin repo. Read AGENTS.md, STATE.md and docs/plan.md. Start P0: list what
-> exists only in the bucket and is needed for the preprint (plan.md, P0), with sizes and the
-> download cost. Show the owner the list and wait for their OK before copying. Delete nothing, and
-> start no VM.
+> Continue in the CloverBin repo. Read AGENTS.md, STATE.md and docs/plan.md. Continue P0: once the
+> owner has approved the list, copy the files in `scratch/p0/keep.tsv` and `old.tsv` from the bucket
+> to the Mac, check every checksum, and report. Keep downloads under 100 GB this month. Delete
+> nothing, and start no VM.

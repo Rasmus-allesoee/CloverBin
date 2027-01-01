@@ -4,6 +4,26 @@ Newest first. Record decisions that change direction, defaults or rules: the
 decision, why, the alternatives considered, and when to revisit. Numbering
 continues from dl_binner's D016, so every D-number is unique across both repos.
 
+## D072 — 2027-01-02: Oracle's 30 days go to upgrades first, then the paper's runs (the owner)
+
+**Decision.** Upgrading the binning (P4) becomes the main work of the trial, about days 1 to 20. The
+freeze, the benchmark and the ablation (P6) follow from about day 21, with a few days of buffer.
+Writing waits until after the trial. This replaces D069's limit of three upgrade experiments. The
+split is a starting plan: we freeze earlier if upgrades stop paying off, and the owner may then use
+the remaining credits for another project.
+
+**Why.** The credits vanish after 30 days and cover about 50 proper tests of a new version, and the
+paper's numbers must be made on the final version anyway. Writing needs no cloud.
+
+**What does not wait.** Checking our scoring and the rivals' runs (P2a), one small test of the
+co-assembly step on samples that share strains, and choosing and sealing the second real study.
+Each would otherwise mislead the upgrades or spoil the final test.
+
+**Alternatives.** Upgrades until day 25 (too little room if Frankfurt is full or a bug appears); the
+paper's runs first (they would describe an older version).
+
+**Revisit** about once a week during the trial.
+
 ## D071 — 2027-01-02: Oracle's free trial runs the paper's experiments (the owner)
 
 **Decision.** P3 to P6 run on Oracle's 30-day trial ($300), with Frankfurt as the home region. The

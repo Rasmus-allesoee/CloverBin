@@ -15,25 +15,26 @@ and where it does not, and shows what each of its steps adds.
 is released, its data and bins are archived, and every number in it has a run id.
 
 **Three rules for the road there:**
-1. **An upgrade may improve the paper but never holds it up.** v1.0.1 is good
-   enough to write about. P4 has a fixed size, and then we freeze.
+1. **Upgrades come first, but they never hold up the paper.** v1.0.1 is good enough to
+   write about. P4 ends on a day, not on a result, and then we freeze (D072).
 2. **The paper's own numbers are made once, on the frozen version** (P6).
    Numbers from before then guide us and can appear as history.
 3. **The claims follow the evidence.** The main claim is chosen after P3, not
    before.
 
 The steps are called P0 to P8 (P for preprint), because "M5" now means the
-owner's Mac.
+owner's Mac. The table is in working order, so the numbers jump (D072).
 
 | Step | What | Where it runs | Waits for |
 | --- | --- | --- | --- |
 | **P0** | Save what the cloud account holds. **Deadline 2027-01-12** | Mac | the owner's OK for the list and its cost |
 | **P1** | Make the M5 a benchmark machine we can trust | Mac | P0 for the real cohorts |
-| **P2** | Audit and harden the code; correct our public claims | Mac | nothing |
-| **P3** | Test the main claim: does the co-assembly step earn its place? | Oracle, Mac | P0 to P2 |
-| **P4** | Upgrade the binning itself (v1.1), at most three experiments | Mac first, then Oracle | P1, P2 and P5's new test study |
+| **P2a** | Check that our scoring is right and the rivals were run fairly; correct our public claims | Mac | nothing |
+| **P4** | **Upgrade the binning itself.** The main work of Oracle's days 1 to 20. Its first experiment is a small piece of P3 | Mac first, then Oracle | P1, P2a and P5's new test study, chosen |
+| **P2b** | The rest of the audit: bad inputs, silent failures, security | Mac | nothing; before the freeze |
 | **P5** | Strong rivals and a second real study | Kaggle (GPU), Oracle, Mac | P0 |
-| **P6** | Freeze the version; benchmark and ablation runs | Oracle | P2 to P5 |
+| **P3** | The rest: is the co-assembly step new, and what may we claim? | Oracle, Mac | P4 |
+| **P6** | Freeze the version; benchmark and ablation runs. From about day 21 | Oracle | P2 to P5 |
 | **P7** | Write | the agent drafts, the owner directs and reviews | P6 (the outline can start now) |
 | **P8** | Post, archive and announce | the owner | P7 and a place to post |
 
@@ -51,21 +52,36 @@ the 200.
 **Where: Oracle's free trial** (the owner's choice, D071): $300 for 30 days, and no charge
 unless the account is upgraded, which we never do. Limits, sources and the sign-up checklist:
 [cloud.md](cloud.md), "Oracle's free trial".
-- *Enough?* On paper, yes. Our need is about 270 hours on one of its largest trial machines
-  (12 vCPUs, 72 GB, about $0.32/hour), so about $90 of the $300. Several can run at once.
-- *The 30 days are the real limit,* and they start at sign-up. So everything that does not
-  need the cloud comes first.
+- *Enough?* On paper, yes. One of its largest trial machines (12 vCPUs, 72 GB) costs about
+  $0.32/hour, and several can run at once. Keep about $90 for P3, P5 and P6. The other $210 is
+  for upgrades: testing one version on the cohort and Oral's real assembly with three seeds
+  costs about $4, so about 50 such tests (estimates; the first day shows the real speed).
+- *The 30 days are the real limit,* and they start at sign-up. Google's $300 was spread over
+  about three months. So the ideas must be ready before the clock starts.
 - *No GPUs on the trial:* COMEBin and TaxVAMB run on Kaggle.
 
 **Before the owner signs up:**
-1. P0, P1 and P2 are done, and every dataset the runs need is on the Mac.
-2. The time series (P3) and the second study (P5) are chosen, and P4's ideas are tried on
-   small data on the Mac.
-3. The job script for Oracle and the full job list are written, with a time and cost for each.
+1. P0, P1 and P2a are done, and every dataset the runs need is on the Mac.
+2. **A ranked list of upgrade ideas,** each with an estimate of the most it could gain and a
+   first small test on the Mac.
+3. The time series (P3) is chosen, and the second study (P5) is chosen and sealed.
+4. The job script for Oracle is written.
 
-**The 30 days:** first day, a short test run (setup, speed, same bins twice); first half, P3, P5's
-CPU work and P4; second half, freeze and P6. Copy results to the Mac every day, because Oracle
-deletes them after the trial.
+**The 30 days: a starting plan, not a schedule (D072).** We look at it again about once a week.
+
+| Days | What |
+| --- | --- |
+| 1 | A short test run: setup, speed, same bins twice |
+| 1–20 | Upgrades (P4), starting with the co-assembly step on samples that share strains |
+| 21–26 | Freeze, then the benchmark and ablation (P6): about 160 hours on one machine, three days on two or three |
+| 27–30 | Buffer |
+| After the trial | Writing (P7). It needs no cloud |
+
+*Freeze earlier* if upgrades stop paying off: for example, when two experiments in a row, each with
+a promising estimate, bring nothing beyond the seed spread. The paper's runs then start at once,
+and the owner may use the rest of the credits for another project. *Freeze later* only if the paper's
+runs still fit with a few days to spare. Copy results to the Mac every day, because Oracle deletes
+them after the trial.
 
 **If Oracle fails** (sign-up refused, or no free machines): Azure's trial, or UCloud if the
 co-supervisor at SDU offers it.
@@ -96,22 +112,35 @@ paper uses at least three seeds.
 
 ### P0: save what the cloud account holds (by 2027-01-12)
 
-Access ends with the credits, so this comes first.
-1. List what exists only in the bucket: datasets, run folders, scores. Show the
-   owner the list with sizes and the download cost (about $0.12 per GB).
-2. After the owner's OK, copy and check every file against its checksum.
-   - *Datasets not on the Mac, or only partly:* the 8-person cohort (with its
-     Metabuli labels, which took hours on a large VM), the six held-out people,
-     Airways, Urogenital, Marine (both assemblies) and Gastrointestinal. About
-     15 GB, roughly $2.
-   - *Runs the paper may cite:* the bins and CheckM2 reports of E052, E066 and
-     E070 to E078, for our runs and the baselines.
-   - Public reads stay where they are; ENA and CAMI serve them for free.
+The credits end then, and storage goes to the owner's card (about $16 a month for the bucket
+and two boot disks), so this comes first.
+1. **The list (made 2027-01-02, nothing copied yet).** The bucket holds 653 GB in 45,187 files. "To
+   copy" leaves out files whose name and size match one on the Mac.
+
+   | What | To copy |
+   | --- | ---: |
+   | Keep: prepared datasets (Airways, Urogenital, Marine, GI, the cohort, the six people) | 12.5 GB |
+   | Keep: runs the paper may cite (E052, E066, E070 to E074, E076 to E078) | 35.2 GB |
+   | Keep: other CloverBin runs, baselines, job logs | 4.9 GB |
+   | Keep: CheckM2's database, the version our scores used | 3.1 GB |
+   | Old: dl_binner's evidence (e009 to e043), the only copy | 36.6 GB |
+   | **Total** | **92.2 GB** |
+   | Leave: public reads (ENA and CAMI serve them) | 367 GB |
+   | Leave: alignments that can be made again | 101 GB |
+   | Leave: CheckM2's temporary files (the scores are kept) | 63 GB |
+   | Leave: per-read tables from E057, E060 and E064 | 14 GB |
+
+   *Cost:* nothing, if it stays under Google's
+   [100 GB of free downloads a month](https://docs.cloud.google.com/free/docs/free-cloud-features)
+   from North American buckets. Above that, about $0.12 per GB.
+2. After the owner's OK, copy, and check every file against its checksum, including those already
+   on the Mac.
 3. **Keep a second copy** of what we cannot make again. Once the bucket is gone,
    the Mac would hold the only one.
 
 **Done when** every dataset and every cited run opens on the Mac with a matching
-checksum, and a second copy exists. Deleting the bucket is the owner's decision.
+checksum, and a second copy exists. Deleting the bucket is the owner's decision. Its soft-delete
+policy keeps deleted files, and bills them, for 7 more days, so switch the policy off first.
 
 ### P1: make the M5 a benchmark machine we can trust
 
@@ -131,7 +160,7 @@ first. Whichever machine P6 uses, all its CloverBin runs use that one.
 
 **Done when** the three checks pass, or we know why not and have another route.
 
-### P2: audit and harden
+### P2: audit and harden (P2a before the upgrades, P2b before the freeze)
 
 A bug found after the preprint is worse than one found before it, so this comes
 before any number for the paper. Read all of `src/cloverbin` (about 10,000 lines)
@@ -142,15 +171,15 @@ and the scoring code in `src/binbench`.
 - **Silent failures:** a wrong result without an error. Workers that die, a full
   disk, interrupted and resumed runs, old cache files reused, steps that are
   skipped without saying so.
-- **Correctness of the numbers:** re-derive NC, MQ and purity for a few runs with
+- **P2a, correctness of the numbers:** re-derive NC, MQ and purity for a few runs with
   an independent script, and check that every baseline got the input its authors
-  recommend.
+  recommend. An error here would mislead every upgrade decision, so it comes first.
 - **Security and privacy:** file names from user input, downloads, temporary
   files, and personal or account details in the public repository. Known from a
   first scan (2027-01-01): the encoder loads its checkpoints with
   `torch.load(weights_only=False)`, which can run code from a tampered cache
   file; 28 tracked files name the cloud bucket; one holds a local user path.
-- **Public claims.** Check every sentence of the README against the run log. One
+- **P2a, public claims.** Check every sentence of the README against the run log. One
   is known to be wrong: it says the sealed sites were "scored once, at the end".
   They were opened twice, on 3–4 December with v0 and the baselines (E052) and on
   27–28 December with v1 (E078; `results/test-ledger.jsonl`).
@@ -182,7 +211,8 @@ person do.
      claim no more than it supports.
 2. **The step on and off, with today's default.** It has not been measured with
    the two-network encoder. Oral and Marine real assemblies and the cohort.
-3. **Samples that share strains.** A public gut time series with several time
+3. **Samples that share strains (first experiment of P4).** It shows whether upgrades should go to
+   this step or elsewhere. A public gut time series with several time
    points per person, the step on and off. Candidates to check: Sharon et al.
    2013 (one infant, 11 samples) and HMP2/IBDMDB (many people over time).
 4. **Against a real co-assembly** of the same samples: genomes recovered, hours
@@ -199,7 +229,7 @@ person do.
   with its limits, and we consider making it optional, since it roughly doubled
   the run time on the cohort in E070.
 
-### P4: upgrade the binning itself (v1.1), at most three experiments
+### P4: upgrade the binning itself (v1.1)
 
 - **Only upgrades of our own binning count:** encoder, clustering, selection,
   recruitment or the co-assembly step. No add-on that any binner could use
@@ -209,8 +239,9 @@ person do.
 - **Develop on dev data only,** with at least three seeds.
 - **Candidates:** the encoder's purity on gold-standard contigs (Marine −17 NC
   and −0.012 purity, E078), whatever P3 shows, and the run time of large datasets.
-- **Stop** after three experiments, or earlier if the owner says so, and freeze
-  the best version even if that is v1.0's binning.
+- **Rank before the trial starts:** most likely gain first, each tried small on the Mac.
+- **Stop** around day 20, or earlier when upgrades stop paying off ("Compute"), and
+  freeze the best version even if that is v1.0's binning.
 
 ### P5: strong rivals and a second real study
 
