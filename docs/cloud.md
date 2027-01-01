@@ -108,6 +108,24 @@ us-central1` and `... project-info describe`):
 So at most 32 vCPUs can run at once (for example one n2-standard-32, or
 several smaller VMs), plus one GPU.
 
+## Free compute after Google's credits (read 2027-01-01)
+
+What a new private customer gets, from the providers' own pages. Prices are list prices without
+VAT, for about 16 vCPUs unless noted. Check again before signing up. The owner opens every
+account; each offer is one per person.
+
+| Offer | What it gives | Limits that matter to us | Can it charge the card? |
+| --- | --- | --- | --- |
+| **UCloud** (run by SDU) | [Under 50,000 CPU-hours and 5,000 GPU-hours per six months](https://escience.sdu.dk/index.php/news/temporary-change-in-sdu-policy-for-large-hpc-applications-applies-for-spring-period-2026/) counts as a regular project: apply at any time, answer expected within 2 weeks. [Nodes](https://docs.cloud.sdu.dk/guide/resources-products.html) of 128 vCPUs and 768 GB; B200 GPUs | An SDU researcher applies. [Someone without a Danish affiliation](https://docs.cloud.sdu.dk/help/faq.html) gets an account when the project's leader asks the service desk, which asks for their institution: ask what an independent researcher should give | Not stated; no card was mentioned |
+| **Oracle** | [$300 for 30 days](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier.htm) | [Trial limit](https://docs.oracle.com/en-us/iaas/Content/General/Concepts/servicelimits.htm) 6 OCPUs (12 vCPUs) each of E4 (96 GB) and E5 (72 GB). E4 at full size is about $0.29/hour, so a whole month is about $212. Spot on a trial: not stated. Always Free is now 2 Arm OCPUs and 12 GB, too small for us | [Not unless upgraded](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier.htm) |
+| **Azure** | [$200 for 30 days](https://azure.microsoft.com/free/free-account-faq) | On the trial, no Spot and [no quota increase](https://learn.microsoft.com/en-us/azure/azure-resource-manager/management/azure-subscription-service-limits). After an upgrade to pay-as-you-go the credit stays until day 30 and the default limit is 20 vCPUs; D16as v5 in Sweden costs $0.74/hour, or $0.14 as Spot | Not before the upgrade; after it, yes |
+| **AWS** | [$100, and up to $100 more](https://aws.amazon.com/free/faqs/) for trying services | The Free plan's [EC2 types](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-free-tier-usage.html) stop at `large`. The Paid plan starts at 5 vCPUs, and more must be requested | Free plan no; Paid plan yes |
+| **Google AI Pro** | [$10 of cloud credit a month](https://developers.google.com/profile/help/benefits), for 169 kr a month | The terms point to an [exclusion list](https://cloud.google.com/skus/exclusions) that names "Preemptible and Spot offerings". At normal prices $10 is about 13 hours of an n2-standard-16. Our billing account is already a paid one, so the same $10 can be bought directly | Yes, beyond the credit |
+| **Kaggle** | [CPU or GPU notebooks](https://www.kaggle.com/docs/notebooks): 4 cores, 29 to 30 GB, 12 hours a session | Good for COMEBin and TaxVAMB; slow for our benchmark. The weekly GPU allowance (about 30 hours) is from other sites | No |
+
+A second Google free trial is [not possible](https://docs.cloud.google.com/free/docs/free-cloud-features)
+for a former customer. None of these offers has been tried yet.
+
 ## Access
 
 - **gcloud** lives outside both repos, in `~/.config/binner-gcp/`: the SDK and a

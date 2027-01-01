@@ -3,7 +3,7 @@
 Overwrite this file at the end of every session. Aim for about 60 lines, but
 never drop useful, valid information to meet it (AGENTS.md).
 
-**The goal is now a preprint (D069): `docs/plan.md`, steps P0 to P8.**
+**The goal is now a preprint (D069, D070): `docs/plan.md`, steps P0 to P8.**
 
 **CloverBin v1.0.1 is released on GitHub, PyPI and Bioconda (D065–D068). M3 is closed (D064): v1 leads every binner we ran, on every human dataset** (`experiments/E078-m3-milestone/`; every number below is in `results/runs.jsonl`).
 
@@ -104,7 +104,7 @@ log: `docs/figures/make_figures.py --png`.
   Before then, choose which prepared datasets to copy to the owner's Mac (about $0.12/GB);
   deleting the public read mirrors (fetchable again from CAMI and ENA) needs the owner's OK.
 
-## Next step: the road to a preprint (D069)
+## Next step: the road to a preprint (D069, D070)
 
 `docs/plan.md` holds the roadmap, P0 to P8, with what the paper can claim today and what is
 missing. Nothing in it has started.
@@ -113,12 +113,18 @@ missing. Nothing in it has started.
    the cohort's Metabuli labels) with sizes and download cost (about $0.12/GB); the owner approves
    the list; then copy, check and keep a second copy. Whether to delete the bucket (342 GiB of it
    public read mirrors) is the owner's decision.
-2. **The owner, any time:** ask the former supervisor at SDU about reading or co-authoring, and
-   ask bioRxiv whether an independent researcher may submit.
+2. **The owner, as soon as possible:** write to the former co-supervisor at SDU about a small UCloud
+   project (the answer decides where P3 to P6 run), reading or co-authoring, and an arXiv
+   endorsement. Ask bioRxiv whether an independent researcher may submit. Do not open an Oracle or
+   Azure trial yet: their 30 days start at sign-up (cloud.md, "Free compute after Google's
+   credits").
 3. **Then P1 and P2:** the M5 as a benchmark machine (the default on `cami2-oral-megahit`, CheckM2
    and SemiBin2 on the Mac), and the audit. Known findings for P2: the README says the sealed
    sites were "scored once, at the end", but they were opened twice (E052, E078); the encoder
    loads checkpoints with `torch.load(weights_only=False)`; 28 tracked files name the bucket.
+
+**Decided on 2027-01-01 (D070):** the agent drafts the paper and the owner directs and reviews; a
+short full paper of about 3,000 words; no job longer than one night on the Mac.
 
 **Seed spread (corrected 2027-01-01):** D055's configuration gave 325, 323 and 315 NC on the cohort
 and 75, 70 and 71 on Oral real (seeds 0, 8, 20). Use at least three seeds for any gain under

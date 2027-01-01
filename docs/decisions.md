@@ -4,6 +4,35 @@ Newest first. Record decisions that change direction, defaults or rules: the
 decision, why, the alternatives considered, and when to revisit. Numbering
 continues from dl_binner's D016, so every D-number is unique across both repos.
 
+## D070 — 2027-01-01: the agent drafts the paper, a short full format, and free compute first (the owner)
+
+**Decision.** After reading the roadmap of D069, the owner decided:
+- **The agent writes the draft; the owner directs, reviews and answers for it.** This replaces
+  D069's "written by the owner". The owner's own points come first and shape the introduction and
+  discussion, every reference is opened before it is cited, and the paper says how AI was used.
+- **Not a 10-page paper.** The format is the agent's proposal: a short full paper of about 3,000
+  words with four or five figures and a supplement (plan.md, P7).
+- **Find free compute before the large runs.** Proposed order: UCloud through the owner's former
+  co-supervisor at SDU, then Oracle's trial, then Azure's (cloud.md).
+- **No multi-day jobs on the Mac.** One night at most, with breaks.
+- **Development continues after the freeze.** The paper names one version, and a large improvement
+  can become a revised version of the preprint.
+
+**Why.** Drafting is much faster with the agent, and the owner's time is better spent on the
+claims. Without cloud credits, P3 to P6 need about 200 hours of 16 vCPUs, more than the Mac should
+carry alone. UCloud could cover that about 15 times over.
+
+**Consequences.** Oxford's *Bioinformatics* does not accept papers drafted by an LLM, so it is no
+longer a target. JOSS allows it with disclosure and could be the peer-reviewed paper from the end
+of May 2027. AGENTS.md's rule 5 still names Google's credits only; change it with the owner when a
+new provider is chosen.
+
+**Alternatives.** The owner writes the text (keeps every journal open, takes far longer); a
+two-page software note like Binette's (too little evidence for a new method); Google AI Pro's $10 a
+month (its terms appear to exclude Spot machines).
+
+**Revisit** when the co-supervisor has answered.
+
 ## D069 — 2027-01-01: the goal is a preprint; the plan becomes the road to it (the owner)
 
 **Decision.** The project's next goal is a published preprint on CloverBin, written and posted by

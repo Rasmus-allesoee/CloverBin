@@ -125,6 +125,7 @@ The loop is: question → quick test on dev data → note → decision.
   cached and reused.
 - **Where to compute.** The owner's Mac (M5 Pro, 48 GB) runs development and, since the
   cloud credits end, full datasets too. Tell the owner the expected time and load first.
+  No job there longer than one night, with breaks between heavy jobs (D070).
 
 ## Records
 

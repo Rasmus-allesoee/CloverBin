@@ -27,19 +27,48 @@ owner's Mac.
 
 | Step | What | Where it runs | Waits for |
 | --- | --- | --- | --- |
-| **P0** | Save what the cloud account holds. **Deadline 2027-01-12** | Mac | the owner's OK for the list and its cost |
+| **P0** | Save what the cloud account holds (**deadline 2027-01-12**) and find new free compute | Mac | the owner's OK for the list and its cost; the owner's email to SDU |
 | **P1** | Make the M5 a benchmark machine we can trust | Mac | P0 for the real cohorts |
 | **P2** | Audit and harden the code; correct our public claims | Mac | nothing |
-| **P3** | Test the main claim: does the co-assembly step earn its place? | Mac | P1 |
-| **P4** | Upgrade the binning itself (v1.1), at most three experiments | Mac | P1, P2 and P5's new test study |
-| **P5** | Strong rivals and a second real study | Kaggle, Mac | P0 |
-| **P6** | Freeze the version; benchmark and ablation runs | Mac | P2 to P5 |
-| **P7** | Write | the owner, with the agent | P6 (the outline can start now) |
+| **P3** | Test the main claim: does the co-assembly step earn its place? | free cloud, Mac | P1, compute |
+| **P4** | Upgrade the binning itself (v1.1), at most three experiments | free cloud, Mac | P1, P2 and P5's new test study |
+| **P5** | Strong rivals and a second real study | free GPU (UCloud or Kaggle), Mac | P0 |
+| **P6** | Freeze the version; benchmark and ablation runs | free cloud | P2 to P5, compute |
+| **P7** | Write | the agent drafts, the owner directs and reviews | P6 (the outline can start now) |
 | **P8** | Post, archive and announce | the owner | P7 and a place to post |
 
 *Money:* the remaining credits pay for storage and P0's download. Everything else
-uses the owner's Mac or free GPUs. *Dates:* only P0 has one. After P1 we know how
-long a run takes on the Mac, and the owner can set dates for the rest.
+uses free compute or the owner's Mac (next section). *Dates:* only P0 has one. Once we
+know where the runs happen, the owner can set dates for the rest.
+
+### Compute: where the runs happen (D070)
+
+**What we need:** roughly 200 hours on 16 vCPUs (about 3,200 vCPU-hours) for P3 to P6, and
+10 to 20 GPU-hours for COMEBin and TaxVAMB. This is a rough estimate. It comes from E078 (one
+seed of everything took 31.3 VM-hours) and P6's 60 hours for the ablation; P6 is about 120 of
+the 200.
+
+**In this order** (limits and sources: [cloud.md](cloud.md), "Free compute after Google's
+credits"):
+1. **UCloud, through the owner's former co-supervisor at SDU.** An SDU researcher can ask
+   for up to 50,000 CPU-hours per half year at any time, about 15 times our need, with an
+   answer expected within two weeks. It has GPUs, and no 30-day clock. The co-supervisor
+   would have to lead the project.
+2. **Oracle's free trial** if UCloud fails: $300 for 30 days, up to 12 x86 vCPUs per machine
+   family, and no charge unless the account is upgraded.
+3. **Azure's trial** as the reserve: $200 for 30 days, but useful sizes need an upgrade to a
+   paid account, where the owner's card pays for anything beyond the credit.
+
+**Start a 30-day trial only when its jobs are ready to launch.** Each can be used once.
+
+**The Mac** does development, P1, P2 and short runs. No job longer than one night, and a break
+between heavy jobs (the owner's rule). Split long work by dataset and seed, so that it can stop
+and resume.
+
+**If compute stays short, cut in this order,** and say so in the paper's limits: run time with
+tens of samples; more than one seed on Marine; TaxVAMB on the cohort; P4's upgrades. **Do not
+cut** three seeds on the main datasets, the ablation, or COMEBin on the six people: without
+them the main claims do not stand.
 
 ### What we can claim today, and what is missing
 
@@ -77,8 +106,9 @@ checksum, and a second copy exists. Deleting the bucket is the owner's decision.
 
 ### P1: make the M5 a benchmark machine we can trust
 
-The M5 trains slightly different networks than the cloud VM (`STATE.md`). Every
-number in the paper will come from it, so check it first.
+The M5 trains slightly different networks than the cloud VM (`STATE.md`). Development
+runs on it, and so does the paper's benchmark if no free cloud works out, so check it
+first. Whichever machine P6 uses, all its CloverBin runs use that one.
 - **Our binner:** `configs/default.yaml` on `cami2-oral-megahit` with three seeds,
   against the logged 76 NC (E076) and the spread above. Write the pass rule
   first.
@@ -178,7 +208,8 @@ person do.
 None of this depends on our version, so it can run beside P2 to P4.
 - **COMEBin on the six held-out people.** The most important missing comparison:
   a strong, recent binner we have not managed to run yet (E048). It needs a GPU
-  (Kaggle's are free) and the people's reads from ENA.
+  (UCloud's, or Kaggle's free ones: 4 CPU cores, 29 GB memory, 12 hours a session)
+  and the people's reads from ENA.
 - **TaxVAMB on the cohort,** which already has the taxonomic labels it needs,
   against our taxonomy mode. Its published 238 NC on Airways (≥ 2 kb) beats our
   default's 185, and the paper must say so.
@@ -213,13 +244,41 @@ None of this depends on our version, so it can run beside P2 to P4.
 
 ### P7: write
 
-**The owner writes the text; the agent supports.** Preprint servers allow AI tools
-if their use is disclosed, and expect the author to shape and stand behind the
-work; openRxiv's staff may decline a paper whose discussion or conclusions are
-entirely AI-written. So the agent makes figures and tables, checks every number
-and method description, explains any step until the owner can defend it, and acts
-as a critical reviewer. CloverBin's code was written with AI agents, and the
-paper says so.
+**The agent drafts, the owner directs, reviews and answers for it** (the owner's
+decision, D070). The steps:
+1. **The owner's own points first.** The agent asks about eight short questions: which
+   problem matters, what the results mean, where the tool falls short, what comes next. The
+   answers are the basis of the introduction and discussion.
+2. The agent drafts from the run log and the experiment notes. Every number carries a run
+   id, and every reference is opened and read before it is cited.
+3. **The owner's review is a real check, not only a proofread:** can I defend this claim,
+   does the cited paper say this, is a limit missing? Our own records had two mistakes in
+   December (the README's "scored once", the seed spread), so this step is needed.
+4. The paper states that AI agents wrote the code and drafted the text, and that the owner
+   directed and checked both.
+
+*What the servers and journals say about AI-drafted text (read 2027-01-01):*
+
+| Where | Rule |
+| --- | --- |
+| arXiv | [Allowed if reported](https://info.arxiv.org/help/moderation/index.html); the author answers for every word. One of its chairs [announced a one-year ban](https://www.404media.co/new-arxiv-rules-ai-generated-papers-ban/) in May 2026 for papers with signs of unchecked AI output; we did not find it on arXiv's own pages |
+| bioRxiv | [openRxiv](https://openrxiv.org/approach-to-ai/) expects the author to shape and stand behind the work, and may decline "entirely AI-generated discussion/conclusions". Step 1 exists for this reason |
+| JOSS | [Allowed](https://joss.readthedocs.io/en/latest/policies.html), with a required disclosure section |
+| *Bioinformatics* (Oxford) | [Not allowed](https://academic.oup.com/bioinformatics/pages/author-guidelines) to draft a paper with an LLM from a prompt. **Our way of writing rules this journal out**, and others that follow the ISCB policy |
+
+**Format: a short full paper.** About 3,000 words, four or five figures and one or two tables,
+with the rest in a supplement: abstract, a half-page introduction, results, a short discussion
+with the limits, methods, availability, AI statement.
+- *Not the two-page software note.* [Binette's preprint](https://www.biorxiv.org/content/10.1101/2024.04.20.585171v1.full)
+  has about 900 words and one benchmark. That suits a tool that refines other binners' bins.
+  CloverBin claims a new method and better results than strong rivals, so readers need the
+  method, the comparisons and the ablation. bioRxiv also asks for methods and results.
+- *Not a 10-page paper with a long review of the field.* It adds work and no evidence.
+
+**The paper describes one version, and that is normal.** It names the frozen version, and the
+README shows what changed since. Both servers take revised versions of a preprint, so a large
+improvement can become version 2 of the paper. Development goes on after the freeze; only the
+paper's version stands still.
 
 | Part | State |
 | --- | --- |
@@ -258,10 +317,19 @@ It costs nothing, may take weeks, and decides what is possible. Pages read on
 | **Zenodo** | [Anyone can register](https://about.zenodo.org/policies/) and upload. No screening, and harder to discover. A fallback, and the place for the data |
 
 **The owner's first steps:**
-1. Write to the thesis supervisor at SDU: would they read the manuscript? Someone
-   who contributes for real could be a co-author with an affiliation, which opens
-   bioRxiv, or could endorse an arXiv submission.
+1. Write to the former co-supervisor at SDU (the owner already plans to). One email can ask
+   about three things: a small UCloud project for the benchmark runs; reading the
+   manuscript, as a co-author if they contribute for real; and endorsing an arXiv
+   submission. A real guest affiliation at SDU, if they offer one, would also open bioRxiv.
 2. Ask bioRxiv by email whether an independent researcher may submit.
+
+**A peer-reviewed paper later: JOSS** (Journal of Open Source Software). It is free, allows a
+preprint and AI use with disclosure, and its
+[example paper](https://joss.readthedocs.io/en/latest/example_paper.html) lists an "Independent
+Researcher". It wants 750 to 1,750 words that do not focus on new research results, so it adds
+to the preprint and does not replace it. It requires
+[more than six months](https://joss.readthedocs.io/en/latest/submitting.html) of public, steady
+development. This repository is public since 2026-11-26, so the end of May 2027 at the earliest.
 
 Never name an affiliation that is not real.
 
@@ -301,7 +369,7 @@ in samples that share them.
 
 ### After the preprint
 
-Long reads (CAMI III has them), a GPU option, a website, and other habitats than
+The JOSS paper (from the end of May 2027). Long reads (CAMI III has them), a GPU option, a website, and other habitats than
 the human body.
 
 ---
