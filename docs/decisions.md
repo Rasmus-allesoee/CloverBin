@@ -4,6 +4,41 @@ Newest first. Record decisions that change direction, defaults or rules: the
 decision, why, the alternatives considered, and when to revisit. Numbering
 continues from dl_binner's D016, so every D-number is unique across both repos.
 
+## D069 — 2027-01-01: the goal is a preprint; the plan becomes the road to it (the owner)
+
+**Decision.** The project's next goal is a published preprint on CloverBin, written and posted by
+the owner as an independent researcher. `docs/plan.md` is rewritten as steps P0 to P8: save the
+cloud data, make the M5 Mac a trusted benchmark machine, audit the code, test the co-assembly
+step on real data, at most three upgrade experiments, rivals and a second real study, freeze and
+run the paper's experiments, write, post. Three rules go with it:
+- An upgrade never holds up the preprint; v1.0.1 is good enough to write about.
+- The paper's numbers are made once, on the frozen version, with at least three seeds.
+- The main claim is chosen after P3, from its evidence.
+
+**Why.** The owner wants the work to be found and used. The evidence is strong for recovery and
+cost, and thin in four places a reviewer will look:
+- *The co-assembly step has no NC gain on real gut data* (221 → 221 in E070, 312 → 312 in E071,
+  MQ +16 both times), although the tool is named after it, and it was never compared with a real
+  co-assembly.
+- *No run of COMEBin or TaxVAMB on real reads,* and all 14 real people come from one study.
+- *Seeds:* the same configuration gave 315 to 325 NC on the cohort, so the spread is up to 10 NC,
+  not the 2–3 that E076 to E078 used.
+- *No ablation of the final version,* only each step's gain when it was added.
+
+Merging contigs of several samples before binning is not new in itself (Tully et al. 2018), so the
+claim has to be about how CloverBin does it.
+
+**Where to post is open.** bioRxiv's submission guide asks for an affiliation with an organisation
+that provides oversight (read 2027-01-01); arXiv takes independent researchers with a personal
+endorsement. The owner asks their former supervisor and bioRxiv first.
+
+**Alternatives.** Writing now from E078 (fast, but the co-assembly claim would not survive
+review); upgrading until the binner leads everywhere (no end, and no money for the cloud);
+going straight to a journal (slower, often with a fee; still possible after the preprint).
+
+**Revisit** after P3, when the main claim is known, and after P1, when run times on the Mac allow
+dates.
+
 ## D068 — 2026-12-29: one command from reads to depth, with the same display
 
 **Decision.** `cloverbin map` indexes the contigs, maps every sample with strobealign, computes

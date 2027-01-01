@@ -1,14 +1,314 @@
 # Plan
 
-A living roadmap of milestones. Plan the next milestone in detail and later ones
-loosely, and rewrite this file when evidence changes direction (record the
+A living roadmap. The steps to the preprint come first; the finished milestones
+(M0 to M3) are below them, unchanged. Plan the next step in detail and later
+ones loosely, and rewrite this file when evidence changes direction (record the
 reason in [decisions.md](decisions.md)). The current step and its prompt live in
 `STATE.md`.
 
-**Deadline:** the Google Cloud Free Trial credits expire on 2027-01-12. The
-balance is shown in the Cloud console only. Heavy cloud work such as data preparation and
-baseline runs should happen before then. After that, any spending needs the
-owner's decision.
+## The goal: a preprint on CloverBin (D069, 2027-01-01)
+
+The owner publishes a preprint that describes CloverBin, shows where it leads
+and where it does not, and shows what each of its steps adds.
+
+**Done when** the preprint is online with a DOI, the exact version it describes
+is released, its data and bins are archived, and every number in it has a run id.
+
+**Three rules for the road there:**
+1. **An upgrade may improve the paper but never holds it up.** v1.0.1 is good
+   enough to write about. P4 has a fixed size, and then we freeze.
+2. **The paper's own numbers are made once, on the frozen version** (P6).
+   Numbers from before then guide us and can appear as history.
+3. **The claims follow the evidence.** The main claim is chosen after P3, not
+   before.
+
+The steps are called P0 to P8 (P for preprint), because "M5" now means the
+owner's Mac.
+
+| Step | What | Where it runs | Waits for |
+| --- | --- | --- | --- |
+| **P0** | Save what the cloud account holds. **Deadline 2027-01-12** | Mac | the owner's OK for the list and its cost |
+| **P1** | Make the M5 a benchmark machine we can trust | Mac | P0 for the real cohorts |
+| **P2** | Audit and harden the code; correct our public claims | Mac | nothing |
+| **P3** | Test the main claim: does the co-assembly step earn its place? | Mac | P1 |
+| **P4** | Upgrade the binning itself (v1.1), at most three experiments | Mac | P1, P2 and P5's new test study |
+| **P5** | Strong rivals and a second real study | Kaggle, Mac | P0 |
+| **P6** | Freeze the version; benchmark and ablation runs | Mac | P2 to P5 |
+| **P7** | Write | the owner, with the agent | P6 (the outline can start now) |
+| **P8** | Post, archive and announce | the owner | P7 and a place to post |
+
+*Money:* the remaining credits pay for storage and P0's download. Everything else
+uses the owner's Mac or free GPUs. *Dates:* only P0 has one. After P1 we know how
+long a run takes on the Mac, and the owner can set dates for the rest.
+
+### What we can claim today, and what is missing
+
+| Claim | What we have | What a reviewer will ask |
+| --- | --- | --- |
+| **Finds more near-complete genomes** | Six held-out people 223 NC against SemiBin2's 165, ahead on each person; sealed Urogenital 152 against 113 and Airways 163 against 103 (E078) | COMEBin and TaxVAMB on real reads. A second study: all 14 real people come from one (PRJNA820119). More than one seed |
+| **Gets the benefit of co-assembly without one** | Gold-standard Marine 163 → 299 NC (E065); MEGAHIT assemblies Oral 60 → 73 and Marine 55 → 88 (E066) | **On real gut data it added no NC genomes, twice:** 221 → 221 (E070) and 312 → 312 (E071), with 16 more MQ each time. And we never compared it with a real co-assembly (dropped on cost in E066) |
+| **Light and fast** | 79 minutes and 10 GB against SemiBin2's 152 and 23 on six people, 16 vCPUs, no GPU (E078) | Times on a laptop, with tens of samples, and on large data (Marine took 380 minutes) |
+| **Every step earns its place** | A gain measured for each step when it was added (tables below) | An ablation of the final version: one step removed at a time |
+
+**One seed is not enough.** The same configuration gave 325, 323 and 315 NC on the
+cohort and 75, 70 and 71 on Oral's real assembly (seeds 0, 8 and 20; E073, E076,
+E077). The spread is up to 10 NC, not the "2–3" that E076 to E078 assumed. The
+leads over SemiBin2 are far larger than that; gains of 5 to 10 NC are not. The
+paper uses at least three seeds.
+
+### P0: save what the cloud account holds (by 2027-01-12)
+
+Access ends with the credits, so this comes first.
+1. List what exists only in the bucket: datasets, run folders, scores. Show the
+   owner the list with sizes and the download cost (about $0.12 per GB).
+2. After the owner's OK, copy and check every file against its checksum.
+   - *Datasets not on the Mac, or only partly:* the 8-person cohort (with its
+     Metabuli labels, which took hours on a large VM), the six held-out people,
+     Airways, Urogenital, Marine (both assemblies) and Gastrointestinal. About
+     15 GB, roughly $2.
+   - *Runs the paper may cite:* the bins and CheckM2 reports of E052, E066 and
+     E070 to E078, for our runs and the baselines.
+   - Public reads stay where they are; ENA and CAMI serve them for free.
+3. **Keep a second copy** of what we cannot make again. Once the bucket is gone,
+   the Mac would hold the only one.
+
+**Done when** every dataset and every cited run opens on the Mac with a matching
+checksum, and a second copy exists. Deleting the bucket is the owner's decision.
+
+### P1: make the M5 a benchmark machine we can trust
+
+The M5 trains slightly different networks than the cloud VM (`STATE.md`). Every
+number in the paper will come from it, so check it first.
+- **Our binner:** `configs/default.yaml` on `cami2-oral-megahit` with three seeds,
+  against the logged 76 NC (E076) and the spread above. Write the pass rule
+  first.
+- **CheckM2 on the Mac.** Real cohorts cannot be scored without it, and our
+  environment for it is Linux-only. Bioconda's package is platform-independent
+  but untested here. Check: re-score the six people's saved bins and get 223.
+- **The baselines on the Mac:** SemiBin2 on `cami2-oral-megahit` against its
+  logged 41 NC. Note that SemiBin2 2.6.2 is out and we ran 2.6.1.
+- **Time and memory** of each run, to plan P3 to P6.
+- **Installation as a user:** `pip install` and `conda install` on Apple Silicon.
+
+**Done when** the three checks pass, or we know why not and have another route.
+
+### P2: audit and harden
+
+A bug found after the preprint is worse than one found before it, so this comes
+before any number for the paper. Read all of `src/cloverbin` (about 10,000 lines)
+and the scoring code in `src/binbench`.
+- **Inputs that go wrong:** empty or cut-off files, one sample, one contig,
+  duplicate or odd contig names, lower-case or non-ACGT bases, Windows line
+  ends, spaces in paths, samples with almost no reads, tables that do not match.
+- **Silent failures:** a wrong result without an error. Workers that die, a full
+  disk, interrupted and resumed runs, old cache files reused, steps that are
+  skipped without saying so.
+- **Correctness of the numbers:** re-derive NC, MQ and purity for a few runs with
+  an independent script, and check that every baseline got the input its authors
+  recommend.
+- **Security and privacy:** file names from user input, downloads, temporary
+  files, and personal or account details in the public repository. Known from a
+  first scan (2027-01-01): the encoder loads its checkpoints with
+  `torch.load(weights_only=False)`, which can run code from a tampered cache
+  file; 28 tracked files name the cloud bucket; one holds a local user path.
+- **Public claims.** Check every sentence of the README against the run log. One
+  is known to be wrong: it says the sealed sites were "scored once, at the end".
+  They were opened twice, on 3–4 December with v0 and the baselines (E052) and on
+  27–28 December with v1 (E078; `results/test-ledger.jsonl`).
+
+**Rule:** a fix must leave the bins on the mock data and one benchmark unchanged.
+A fix that changes bins gets its own experiment note and decision.
+**Done when** every finding is fixed or listed as a known limit, each fix has a
+test, and a patch release is out.
+
+### P3: does the co-assembly step earn its place on real data?
+
+This is the step the tool is named after and the one most likely to be new, so
+the paper depends on it. Its likely limit is already known: it needs samples that
+share strains (E070), and different people rarely do. Time points from the same
+person do.
+
+1. **What is new (reading, no runs).** Related work found so far:
+   - *Tully et al. 2018* (Sci. Data 5:170203) already merged contigs of several
+     samples by overlap (Minimus2, ≥ 100 bp at ≥ 95% identity) and binned the
+     merged contigs.
+   - *PlasMAAG 2026* (Nat. Biotechnol.) links contigs across samples in an
+     assembly–alignment graph to guide a contrastive VAE, for plasmids.
+   - *MAGmax 2025* (Bioinformatics) merges and reassembles bins of one genome
+     from several samples.
+   - *What appears to be ours:* the merged pieces only serve as evidence, so
+     every bin still holds one sample's contigs; the overlap tolerance is
+     calibrated from the run itself; and each sample keeps the better of two
+     versions of a genome. Confirm this with a proper literature search, and
+     claim no more than it supports.
+2. **The step on and off, with today's default.** It has not been measured with
+   the two-network encoder. Oral and Marine real assemblies and the cohort.
+3. **Samples that share strains.** A public gut time series with several time
+   points per person, the step on and off. Candidates to check: Sharon et al.
+   2013 (one infant, 11 samples) and HMP2/IBDMDB (many people over time).
+4. **Against a real co-assembly** of the same samples: genomes recovered, hours
+   and memory. Without this we cannot say we solve the co-assembly trade-off.
+5. **Strain purity (the owner's idea).** On simulated reads, 21–27% of Oral's
+   links joined two genomes, yet the bins got purer (E066). On real data, map
+   each sample's reads to its bins and count variable positions: many mean mixed
+   strains. Step on against off, and CloverBin against SemiBin2.
+
+**Then choose the main claim** (write the exact rule before the runs):
+- *It helps where samples share strains:* it leads the paper, with that condition
+  in the abstract.
+- *It does not:* the paper leads with recovery and low cost, reports this step
+  with its limits, and we consider making it optional, since it roughly doubled
+  the run time on the cohort in E070.
+
+### P4: upgrade the binning itself (v1.1), at most three experiments
+
+- **Only upgrades of our own binning count:** encoder, clustering, selection,
+  recruitment or the co-assembly step. No add-on that any binner could use
+  (E077's lesson).
+- **Estimate the ceiling first:** what would the change gain if it worked
+  perfectly with the evidence it uses (E074 and E075's lesson)?
+- **Develop on dev data only,** with at least three seeds.
+- **Candidates:** the encoder's purity on gold-standard contigs (Marine −17 NC
+  and −0.012 purity, E078), whatever P3 shows, and the run time of large datasets.
+- **Stop** after three experiments, or earlier if the owner says so, and freeze
+  the best version even if that is v1.0's binning.
+
+### P5: strong rivals and a second real study
+
+None of this depends on our version, so it can run beside P2 to P4.
+- **COMEBin on the six held-out people.** The most important missing comparison:
+  a strong, recent binner we have not managed to run yet (E048). It needs a GPU
+  (Kaggle's are free) and the people's reads from ENA.
+- **TaxVAMB on the cohort,** which already has the taxonomic labels it needs,
+  against our taxonomy mode. Its published 238 NC on Airways (≥ 2 kb) beats our
+  default's 185, and the paper must say so.
+- **A second real study as a new sealed test set:** another research group, and
+  ideally another body site or country. Choose and seal it before P4 starts, and
+  score it once, in P6.
+
+### P6: freeze, then run the paper's experiments
+
+1. Tag the version. After this, only bug fixes.
+2. **Benchmark:** CloverBin with at least three seeds and every baseline, on the
+   sealed sites, the six people, the new study and the dev sets (marked as such).
+   NC, MQ, purity where truth exists, time and memory on one machine.
+3. **Ablation:** the full version, and the version without one step at a time.
+   Each is a config change, so no new code is needed:
+
+   | Left out | Config |
+   | --- | --- |
+   | The contrastive encoder (raw 4-mers and depth instead) | `features: v0` |
+   | The second network | `encoder_members: 1` |
+   | The short-fragment views | `encoder_fragments: 0` |
+   | Recruitment and fusion | `recruit: off` |
+   | The co-assembly step | `pooled: off` |
+   | The pool of many clusterings | one percentile, bandwidth and resolution |
+
+   Seven versions with three seeds on the cohort and Oral's real assembly take
+   about 60 hours at the cloud VM's speed, less if trained networks are reused.
+   P1 gives the Mac's time.
+4. **Scale:** run time and memory from a few samples to tens.
+
+**Done when** every table and figure is drawn by a script from the run log.
+
+### P7: write
+
+**The owner writes the text; the agent supports.** Preprint servers allow AI tools
+if their use is disclosed, and expect the author to shape and stand behind the
+work; openRxiv's staff may decline a paper whose discussion or conclusions are
+entirely AI-written. So the agent makes figures and tables, checks every number
+and method description, explains any step until the owner can defend it, and acts
+as a critical reviewer. CloverBin's code was written with AI agents, and the
+paper says so.
+
+| Part | State |
+| --- | --- |
+| Fig. 1: how CloverBin works | exists (`docs/figures/architecture.png`) |
+| Fig. 2: genomes recovered, held-out people and sealed sites | draft exists; needs COMEBin, the second study and seeds |
+| Fig. 3: the co-assembly step: when it helps, and against a real co-assembly | P3 |
+| Fig. 4: what each step adds (ablation) | P6 |
+| Fig. 5: time, memory and scaling | draft exists for six people |
+| Table: datasets, with their role (development or held out) | from the cards |
+| Supplement: how the method grew, and ideas that failed | from `experiments/` |
+| Limits: simulated-contig purity, human gut focus, unrelated samples | known |
+
+The failed ideas are worth a supplement: a learned linker (E068), a bin cleaner
+(E074), extra evidence for look-alike contigs (E075) and more. Few papers report
+them, and they save others the work.
+
+Before posting, ask at least one experienced person in the field to read it.
+
+### P8: post, archive, announce
+
+- Release the frozen version on GitHub, PyPI and Bioconda.
+- Archive the paper's bins, scores and run log with a DOI (Zenodo).
+- Post the preprint; link it from the README, `CITATION.cff` and the packages.
+- Then, if wanted: a website, and a journal.
+
+### Where to post: start on this now
+
+It costs nothing, may take weeks, and decides what is possible. Pages read on
+2027-01-01; check them again before submitting.
+
+| Server | Can an independent researcher post? |
+| --- | --- |
+| **bioRxiv** | **Probably not alone.** Its submission guide asks for an affiliation with an organisation that provides oversight, and [openRxiv's policy](https://openrxiv.org/approach-to-ai/) (October 2026) repeats it. One institute [published its rejection](https://icsacinstitute.org/cases/biorxiv-2026-08/) from August 2026 (its own account), where bioRxiv asked for a principal investigator at an established institution. The same page found one later preprint listed as "Independent Researcher", so the practice is unclear |
+| **arXiv** (q-bio.GN) | **Yes, with an endorsement.** "Independent" is [accepted as the organisation](https://info.arxiv.org/help/registerhelp.html), but a first paper needs [a personal endorsement](https://info.arxiv.org/help/endorsement.html) from an established arXiv author in the field |
+| **Preprints.org** | Its [author page](https://www.preprints.org/instructions-for-authors) names no affiliation rule, only an institutional email "where possible" |
+| **Zenodo** | [Anyone can register](https://about.zenodo.org/policies/) and upload. No screening, and harder to discover. A fallback, and the place for the data |
+
+**The owner's first steps:**
+1. Write to the thesis supervisor at SDU: would they read the manuscript? Someone
+   who contributes for real could be a co-author with an affiliation, which opens
+   bioRxiv, or could endorse an arXiv submission.
+2. Ask bioRxiv by email whether an independent researcher may submit.
+
+Never name an affiliation that is not real.
+
+### What the run log already shows, step by step
+
+History, not yet an ablation: one seed each, and the code and the read depth
+changed between rows. NC genomes; the names are the labels in
+`results/runs*.jsonl`.
+
+*Gold-standard contigs (simulated, truth):*
+
+| Version | Gastrointestinal | Oral | Marine | Run labels |
+| --- | ---: | ---: | ---: | --- |
+| First multi-sample version | 161 | 196 | – | `E051-sc` |
+| + groups that tolerate repeated markers | 168 | 202 | – | `E053` |
+| + strain-aware depth | 175 | 225 | 145 | `E060-sam`, `E064-sam` |
+| + fusion and recruitment | 182 | 237 | – | `E062-recruit` |
+| + learned recruiter | 188 | 244 | 163 | `E063-learned`, `E064-default` |
+| + co-assembly step | 190 | 253 | 299 | `E065-joint-e2e` |
+| + contrastive encoder (v1) | 192 | not run | 282 | `E078-gi`, `E078-marine` |
+
+*Real assemblies (Oral and Marine: simulated reads, truth; cohort: real reads,
+CheckM2):*
+
+| Version | Oral | Marine | Cohort | Run labels |
+| --- | ---: | ---: | ---: | --- |
+| Before the co-assembly step | 60 | 55 | 221 | `E066-d043`, `E070-nopool` |
+| + co-assembly step | 73 | 88 | 221 | `E066-a8`, `E070-default` |
+| + contrastive encoder | 73 | 88 | 312 | `E071-oralreal-enc1k-pool`, `E071-marinereal-enc1k-pool`, `E071-full-enc1k-pool` |
+| + two networks, faster training | 75 | – | 325 | `E073-val-pool-oral`, `E073-val-pool-cohort` |
+| + short-fragment views (v1) | 76 | – | 325 | `E076-oral-frag-s8`, `E076-cohort-frag-s8` |
+
+The same encoder without the co-assembly step gave 61 on Oral and 312 on the
+cohort (E071). Two things stand out: the encoder is what made CloverBin strong on
+real reads, and the co-assembly step is what made it strong on fragmented genomes
+in samples that share them.
+
+### After the preprint
+
+Long reads (CAMI III has them), a GPU option, a website, and other habitats than
+the human body.
+
+---
+
+# Finished milestones
+
+Kept as written at the time. Deadlines and "next" in these sections are history.
 
 ## M0: Foundation (done 2026-11-27)
 
@@ -536,17 +836,3 @@ promoted by AGENTS.md's rule. M3 ends with a milestone run on the test
 sites at the next major version, against E052's references. The run also
 classifies the test sites with Metabuli and runs the taxonomy mode there,
 reported apart from the headline (D035).
-
-## M4 and later (direction, not plan)
-
-- **To test, likely as part of the next experiment (owner, 2026-12-29; not decided):**
-  strain purity on real data. The pooled pass's linker joins strains on real assemblies
-  (E066: 21–27% of Oral's accepted links join two genomes), yet bin purity rose on CAMI's
-  real assemblies (Oral 0.835 → 0.848) and CloverBin had the highest purity on the sealed
-  sites. CheckM2 barely sees strain mixing, so on real gut data the question is open.
-  Truth-free check: map each sample's reads to its own bins and count polymorphic sites per
-  bin (high density = mixed strains); compare CloverBin with SemiBin2 on the six held-out
-  people, and the pooled pass on and off. Free on the owner's Mac (reads from ENA).
-- A real-data check with CheckM2, and resource measurements.
-- Long reads (CAMI III has them).
-- Product polish: GPU option, Conda packaging, documentation.

@@ -123,8 +123,8 @@ The loop is: question → quick test on dev data → note → decision.
 - **File contracts between stages.** Stages exchange files with clear contracts
   ([docs/architecture.md](docs/architecture.md)), so expensive stages can be
   cached and reused.
-- **Where to compute.** The Mac (Intel, little free disk) is for development and
-  small runs. The Google Cloud VM is for full datasets.
+- **Where to compute.** The owner's Mac (M5 Pro, 48 GB) runs development and, since the
+  cloud credits end, full datasets too. Tell the owner the expected time and load first.
 
 ## Records
 

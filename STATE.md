@@ -1,7 +1,9 @@
-# State — 2026-12-31
+# State — 2027-01-01
 
 Overwrite this file at the end of every session. Aim for about 60 lines, but
 never drop useful, valid information to meet it (AGENTS.md).
+
+**The goal is now a preprint (D069): `docs/plan.md`, steps P0 to P8.**
 
 **CloverBin v1.0.1 is released on GitHub, PyPI and Bioconda (D065–D068). M3 is closed (D064): v1 leads every binner we ran, on every human dataset** (`experiments/E078-m3-milestone/`; every number below is in `results/runs.jsonl`).
 
@@ -102,20 +104,27 @@ log: `docs/figures/make_figures.py --png`.
   Before then, choose which prepared datasets to copy to the owner's Mac (about $0.12/GB);
   deleting the public read mirrors (fetchable again from CAMI and ENA) needs the owner's OK.
 
-## Next step: the new Mac
+## Next step: the road to a preprint (D069)
 
-1. On the owner's M5 Mac: the default config on a real benchmark (`cami2-oral-megahit`; the VM
-   took 56 minutes) against the logged runs, to show its encoder runs are as good as the VM's.
-2. Before 2027-01-12: the credits cover storage only (about $6.5 of bucket and boot disks to
-   then); decide which prepared datasets to copy to the owner's Mac (about $0.12/GB egress)
-   and whether to delete the public read mirrors (342 GiB, fetchable again; owner's OK).
-3. From 2026-12-30, free, on the owner's new Mac (M5 Pro, 48 GB) and Kaggle: the quick start on
-   real reads with pixi and pip on Apple Silicon; COMEBin and TaxVAMB on the six people (E078's
-   addendum); then v1.1 (the encoder's purity on gold-standard contigs). To test as part of
-   the next experiment, not yet decided: strain purity on real data (polymorphic sites per
-   bin, CloverBin against SemiBin2, pooled pass on and off; `docs/plan.md`, M4 and later).
+`docs/plan.md` holds the roadmap, P0 to P8, with what the paper can claim today and what is
+missing. Nothing in it has started.
 
-> Continue in the CloverBin repo. Read STATE.md and AGENTS.md. On the owner's M5 Mac, run
-> `configs/default.yaml` on `cami2-oral-megahit` with `binbench run`, after telling the owner the
-> expected time and load, and compare NC, MQ and purity with the logged runs of the same recipe
-> and their spread between seeds. No VM spend.
+1. **P0, before 2027-01-12:** list what exists only in the bucket (datasets, cited runs, scores,
+   the cohort's Metabuli labels) with sizes and download cost (about $0.12/GB); the owner approves
+   the list; then copy, check and keep a second copy. Whether to delete the bucket (342 GiB of it
+   public read mirrors) is the owner's decision.
+2. **The owner, any time:** ask the former supervisor at SDU about reading or co-authoring, and
+   ask bioRxiv whether an independent researcher may submit.
+3. **Then P1 and P2:** the M5 as a benchmark machine (the default on `cami2-oral-megahit`, CheckM2
+   and SemiBin2 on the Mac), and the audit. Known findings for P2: the README says the sealed
+   sites were "scored once, at the end", but they were opened twice (E052, E078); the encoder
+   loads checkpoints with `torch.load(weights_only=False)`; 28 tracked files name the bucket.
+
+**Seed spread (corrected 2027-01-01):** D055's configuration gave 325, 323 and 315 NC on the cohort
+and 75, 70 and 71 on Oral real (seeds 0, 8, 20). Use at least three seeds for any gain under
+about 10 NC; E076 to E078 assumed a spread of 2–3.
+
+> Continue in the CloverBin repo. Read AGENTS.md, STATE.md and docs/plan.md. Start P0: list what
+> exists only in the bucket and is needed for the preprint (plan.md, P0), with sizes and the
+> download cost. Show the owner the list and wait for their OK before copying. Delete nothing, and
+> start no VM.
