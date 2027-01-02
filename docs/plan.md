@@ -115,7 +115,7 @@ paper uses at least three seeds.
 
 The credits end then, and storage goes to the owner's card (about $16 a month for the bucket
 and two boot disks), so this comes first.
-1. **The list (made 2027-01-02, nothing copied yet).** The bucket holds 653 GB in 45,187 files. "To
+1. **The list (made, copied and checked on 2027-01-02).** The bucket holds 653 GB in 45,187 files. "To
    copy" leaves out files whose name and size match one on the Mac.
 
    | What | To copy |
@@ -129,14 +129,19 @@ and two boot disks), so this comes first.
    | Leave: public reads (ENA and CAMI serve them) | 367 GB |
    | Leave: alignments that can be made again | 101 GB |
    | Leave: CheckM2's temporary files (the scores are kept) | 63 GB |
-   | Leave: per-read tables from E057, E060 and E064 | 14 GB |
+   | Leave: per-read tables from E057 (Gastrointestinal), E060 and E064 | 11 GB |
 
    *Cost:* nothing, if it stays under Google's
    [100 GB of free downloads a month](https://docs.cloud.google.com/free/docs/free-cloud-features)
    from North American buckets. Above that, about $0.12 per GB.
-2. After the owner's OK, copy, and check every file against its checksum, including those already
-   on the Mac.
-3. **Keep a second copy** of what we cannot make again. Once the bucket is gone,
+
+   *Added after the copy:* E057's per-read tables for Oral and Skin (4.2 GB), because their Mac copies
+   were deleted on 2026-12-26 and only the bucket had them, and the reads' small quality reports
+   (9 MB). The tables left behind can be made again from the public reads: E060's and E064's with
+   stock strobealign and our depth step, E057's with the patch in `experiments/E057-strain-aware-depth/`.
+2. **Done 2027-01-02:** every file in `data/gcs-archive/` matches Google's checksum, including those
+   that were already on the Mac.
+3. **Left: a second copy** of what we cannot make again, on the owner's external disk. Once the bucket is gone,
    the Mac would hold the only one.
 
 **Done when** every dataset and every cited run opens on the Mac with a matching

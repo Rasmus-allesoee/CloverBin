@@ -101,19 +101,20 @@ log: `docs/figures/make_figures.py --png`.
 - **Bucket:** about 504 GiB under `binner/` (public read mirrors 342 GiB, runs about 97 GiB,
   prepared datasets 61 GiB), about $11/month.
 - **Credits end 2027-01-12** and now cover storage only: no more VM spend without the owner.
-  Before then, choose which prepared datasets to copy to the owner's Mac (about $0.12/GB);
-  deleting the public read mirrors (fetchable again from CAMI and ENA) needs the owner's OK.
+  What we need from the bucket is now on the owner's Mac (P0 below). Deleting the bucket or anything
+  in it needs the owner's OK.
 
 ## Next step: the road to a preprint (D069 to D072)
 
 `docs/plan.md` holds the roadmap, P0 to P8, with what the paper can claim today and what is
-missing. Nothing in it has started.
+missing. P0 is under way.
 
-1. **P0, before 2027-01-12:** the list is made (plan.md, P0): 92 GB to copy, free under Google's 100
-   GB monthly allowance; `scratch/p0/keep.tsv` and `old.tsv` hold the files. **Approved, and copying
-   since 2027-01-02** to `data/gcs-archive/` (`scratch/p0/copy.sh`, safe to run again; logs in
-   `scratch/p0/logs/`). Then check every checksum and make the second copy on the owner's external
-   disk (110 GB free). Whether to delete the bucket is the owner's decision.
+1. **P0, before 2027-01-12: the first copy is done and checked (2027-01-02).** `data/gcs-archive/`
+   mirrors the bucket's paths: 5,670 files, 111 GB, and every one matches Google's checksum
+   (`scratch/p0/verify.py`; the list is `data/gcs-archive/MD5SUMS`). **Left: the second copy** on the
+   owner's external disk (110 GB free), with `scratch/p0/second-copy.sh "/Volumes/<disk>/cloverbin-archive"`:
+   about 104 GB, without CheckM2's public database and E057's per-read tables. Then ask the owner
+   about deleting the bucket and the two boot disks. About 97 of January's 100 free GB are used.
 2. **Oracle's free trial (D071, D072):** about 20 days of upgrades (P4), then the paper's runs (P6),
    adjusted as we go. **Do not open it yet:** its 30 days start at sign-up. First finish P0, P1, P2a
    and a ranked list of upgrade ideas (plan.md, "Compute"); the sign-up checklist is in cloud.md.
@@ -131,7 +132,7 @@ short full paper of about 3,000 words; no job longer than one night on the Mac.
 and 75, 70 and 71 on Oral real (seeds 0, 8, 20). Use at least three seeds for any gain under
 about 10 NC; E076 to E078 assumed a spread of 2–3.
 
-> Continue in the CloverBin repo. Read AGENTS.md, STATE.md and docs/plan.md. Continue P0: once the
-> copy to `data/gcs-archive/` has finished, check every file against the bucket's checksums, then
-> help the owner make the second copy on the external disk. Keep downloads under 100 GB this month.
-> Delete nothing, and start no VM. Then P1.
+> Continue in the CloverBin repo. Read AGENTS.md, STATE.md and docs/plan.md. Finish P0: when the
+> owner has plugged in the external disk, make and check the second copy with
+> `scratch/p0/second-copy.sh`. Download nothing more from the bucket this month, delete nothing
+> without the owner's OK, and start no VM. Then P1: tell the owner the time and load first.
