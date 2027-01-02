@@ -101,20 +101,20 @@ log: `docs/figures/make_figures.py --png`.
 - **Bucket:** about 504 GiB under `binner/` (public read mirrors 342 GiB, runs about 97 GiB,
   prepared datasets 61 GiB), about $11/month.
 - **Credits end 2027-01-12** and now cover storage only: no more VM spend without the owner.
-  What we need from the bucket is now on the owner's Mac (P0 below). Deleting the bucket or anything
-  in it needs the owner's OK.
+  What we need is on the owner's Mac. Everything on Google is deleted on **2027-01-11** (below).
 
 ## Next step: the road to a preprint (D069 to D072)
 
 `docs/plan.md` holds the roadmap, P0 to P8, with what the paper can claim today and what is
-missing. P0 is under way.
+missing. P0 is done; P1 is next.
 
-1. **P0, before 2027-01-12: the first copy is done and checked (2027-01-02).** `data/gcs-archive/`
-   mirrors the bucket's paths: 5,670 files, 111 GB, and every one matches Google's checksum
-   (`scratch/p0/verify.py`; the list is `data/gcs-archive/MD5SUMS`). **Left: the second copy** on the
-   owner's external disk (110 GB free), with `scratch/p0/second-copy.sh "/Volumes/<disk>/cloverbin-archive"`:
-   about 104 GB, without CheckM2's public database and E057's per-read tables. Then ask the owner
-   about deleting the bucket and the two boot disks. About 97 of January's 100 free GB are used.
+1. **P0 is done (2027-01-02).** `data/gcs-archive/` mirrors the bucket's paths: 5,670 files, 111 GB,
+   every one matching Google's checksum (`scratch/p0/verify.py`; the list is
+   `data/gcs-archive/MD5SUMS`). The owner wants no second copy now. About 97 of January's 100 free GB
+   are used, so download nothing more without asking.
+   **On 2027-01-11, not before (owner's decision): delete the bucket, both VMs with their boot disks,
+   and the machine image.** Confirm with the owner that day, and switch the bucket's 7-day
+   soft-delete policy off first, or the deleted files are billed after the credits end.
 2. **Oracle's free trial (D071, D072):** about 20 days of upgrades (P4), then the paper's runs (P6),
    adjusted as we go. **Do not open it yet:** its 30 days start at sign-up. First finish P0, P1, P2a
    and a ranked list of upgrade ideas (plan.md, "Compute"); the sign-up checklist is in cloud.md.
@@ -132,7 +132,7 @@ short full paper of about 3,000 words; no job longer than one night on the Mac.
 and 75, 70 and 71 on Oral real (seeds 0, 8, 20). Use at least three seeds for any gain under
 about 10 NC; E076 to E078 assumed a spread of 2–3.
 
-> Continue in the CloverBin repo. Read AGENTS.md, STATE.md and docs/plan.md. Finish P0: when the
-> owner has plugged in the external disk, make and check the second copy with
-> `scratch/p0/second-copy.sh`. Download nothing more from the bucket this month, delete nothing
-> without the owner's OK, and start no VM. Then P1: tell the owner the time and load first.
+> Continue in the CloverBin repo. Read AGENTS.md, STATE.md and docs/plan.md. P0 is done. Start P1:
+> `configs/default.yaml` on `cami2-oral-megahit` on the M5, one seed first, then two more; write the
+> pass rule before the first run, and tell the owner the time and load. Keep everything on Google
+> until 2027-01-11, and start no VM.

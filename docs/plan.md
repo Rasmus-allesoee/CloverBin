@@ -27,7 +27,7 @@ owner's Mac. The table is in working order, so the numbers jump (D072).
 
 | Step | What | Where it runs | Waits for |
 | --- | --- | --- | --- |
-| **P0** | Save what the cloud account holds. **Deadline 2027-01-12** | Mac | the owner's OK for the list and its cost |
+| **P0** | Save what the cloud account holds (**done 2027-01-02**); delete it on 2027-01-11 | Mac | nothing |
 | **P1** | Make the M5 a benchmark machine we can trust | Mac | P0 for the real cohorts |
 | **P2a** | Check that our scoring is right and the rivals were run fairly; correct our public claims | Mac | nothing |
 | **P4** | **Upgrade the binning itself.** The main work of Oracle's days 1 to 20. Its first experiment is a small piece of P3 | Mac first, then Oracle | P1, P2a and P5's new test study, chosen |
@@ -141,12 +141,13 @@ and two boot disks), so this comes first.
    stock strobealign and our depth step, E057's with the patch in `experiments/E057-strain-aware-depth/`.
 2. **Done 2027-01-02:** every file in `data/gcs-archive/` matches Google's checksum, including those
    that were already on the Mac.
-3. **Left: a second copy** of what we cannot make again, on the owner's external disk. Once the bucket is gone,
-   the Mac would hold the only one.
+3. **On 2027-01-11, not before:** delete the bucket, both VMs with their disks, and the machine
+   image (owner's decision, 2027-01-02: until then we may still find that we need something). The
+   bucket's soft-delete policy keeps deleted files, and bills them, for 7 more days, so switch it
+   off first. The owner wants no second copy of the archive for now.
 
-**Done when** every dataset and every cited run opens on the Mac with a matching
-checksum, and a second copy exists. Deleting the bucket is the owner's decision. Its soft-delete
-policy keeps deleted files, and bills them, for 7 more days, so switch the policy off first.
+**Done when** every dataset and every cited run is on the Mac with a matching checksum (2027-01-02),
+and nothing on Google can bill the owner's card after the credits end.
 
 ### P1: make the M5 a benchmark machine we can trust
 
@@ -154,8 +155,12 @@ The M5 trains slightly different networks than the cloud VM (`STATE.md`). Develo
 runs on it, and so does the paper's benchmark if no free cloud works out, so check it
 first. Whichever machine P6 uses, all its CloverBin runs use that one.
 - **Our binner:** `configs/default.yaml` on `cami2-oral-megahit` with three seeds,
-  against the logged 76 NC (E076) and the spread above. Write the pass rule
-  first.
+  against the logged 76 NC (E076) and the spread above.
+  *Pass rule (written 2027-01-02, before any run):* the cloud VM's four runs gave 70 to 76 NC
+  (mean 73), 104 to 111 MQ and purity 0.843 to 0.845 (`20261223T025721Z-3f1f0c`,
+  `20261225T015454Z-2bf3f5`, `20261225T025122Z-69dc1e`, `20261226T192618Z-a3cef1`). The M5 passes if its
+  three seeds average at least 70 NC, 104 MQ and purity 0.835, with no seed below 67 NC. If it
+  fails, find out why before using it for development. Run one seed first, for the time and memory.
 - **CheckM2 on the Mac.** Real cohorts cannot be scored without it, and our
   environment for it is Linux-only. Bioconda's package is platform-independent
   but untested here. Check: re-score the six people's saved bins and get 223.
