@@ -65,7 +65,8 @@ unless the account is upgraded, which we never do. Limits, sources and the sign-
 2. **A ranked list of upgrade ideas,** each with an estimate of the most it could gain and a
    first small test on the Mac.
 3. The time series (P3) is chosen, and the second study (P5) is chosen and sealed.
-4. The job script for Oracle is written.
+4. The job script for Oracle is written. It must stop its machine through Oracle's tool, because a
+   power-off does not stop the billing (cloud.md).
 
 **The 30 days: a starting plan, not a schedule (D072).** We look at it again about once a week.
 

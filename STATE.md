@@ -110,9 +110,10 @@ log: `docs/figures/make_figures.py --png`.
 missing. Nothing in it has started.
 
 1. **P0, before 2027-01-12:** the list is made (plan.md, P0): 92 GB to copy, free under Google's 100
-   GB monthly allowance; `scratch/p0/keep.tsv` and `old.tsv` hold the files. **Waiting for the
-   owner's OK to copy.** Then check every checksum and make a second copy. Whether to delete the
-   bucket is the owner's decision.
+   GB monthly allowance; `scratch/p0/keep.tsv` and `old.tsv` hold the files. **Approved, and copying
+   since 2027-01-02** to `data/gcs-archive/` (`scratch/p0/copy.sh`, safe to run again; logs in
+   `scratch/p0/logs/`). Then check every checksum and make the second copy on the owner's external
+   disk (110 GB free). Whether to delete the bucket is the owner's decision.
 2. **Oracle's free trial (D071, D072):** about 20 days of upgrades (P4), then the paper's runs (P6),
    adjusted as we go. **Do not open it yet:** its 30 days start at sign-up. First finish P0, P1, P2a
    and a ranked list of upgrade ideas (plan.md, "Compute"); the sign-up checklist is in cloud.md.
@@ -131,6 +132,6 @@ and 75, 70 and 71 on Oral real (seeds 0, 8, 20). Use at least three seeds for an
 about 10 NC; E076 to E078 assumed a spread of 2–3.
 
 > Continue in the CloverBin repo. Read AGENTS.md, STATE.md and docs/plan.md. Continue P0: once the
-> owner has approved the list, copy the files in `scratch/p0/keep.tsv` and `old.tsv` from the bucket
-> to the Mac, check every checksum, and report. Keep downloads under 100 GB this month. Delete
-> nothing, and start no VM.
+> copy to `data/gcs-archive/` has finished, check every file against the bucket's checksums, then
+> help the owner make the second copy on the external disk. Keep downloads under 100 GB this month.
+> Delete nothing, and start no VM. Then P1.

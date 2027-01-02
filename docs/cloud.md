@@ -157,8 +157,22 @@ Read on Oracle's pages on 2027-01-02: [FAQ](https://www.oracle.com/cloud/free/fa
 - **Run times in the paper** come from one machine type, for every tool. Google's 16-vCPU times and
   Oracle's 12-vCPU times never share a table.
 - **After 30 days** or $300, no new machines. Data goes within days to weeks and cannot be recovered.
-- **Access for the agent:** SSH with a key made for this, and Oracle's command-line tool. The owner
-  signs in and adds the key; no password or key is ever shared in chat or committed.
+- **Access for the agent, compared with Google:**
+  - *The same in practice:* Oracle's command-line tool (`oci`, 3.90.1 from conda-forge, runs on the
+    owner's Mac) creates, starts and stops machines; they run Ubuntu 24.04 and are
+    [reached by SSH](https://docs.oracle.com/en-us/iaas/Content/Compute/Tasks/connect-to-linux-instance.htm);
+    unattended jobs, pixi and our `linux-64` environments work as on any Linux machine.
+  - *The owner's part, once:* open the account and add the
+    [public half of a key](https://docs.oracle.com/en-us/iaas/Content/API/Concepts/apisigningkey.htm)
+    that the agent makes on the Mac. No password or private key is shared in chat or committed.
+  - *Different:* `scripts/gcp.sh` and the upload part of `scripts/vm-job.sh` are written for Google,
+    so Oracle needs its own version. There is no Google-style tunnel: SSH goes to the machine's
+    public address, which we open only to the owner's home address.
+  - ***Different, and it costs credits:*** a machine that powers itself off
+    [is still billed](https://docs.cloud.oracle.com/iaas/Content/Compute/Tasks/resource-billing-stopped-instances.htm)
+    until it is also stopped through Oracle's tool or website. Our Google jobs end with a power-off,
+    so the Oracle version must call `oci compute instance action --action SOFTSTOP` instead.
+  - *Seen only in the documentation so far.* The first day's test run shows whether it holds.
 - **Not known until the account exists:** whether the published limits hold for it, whether
   Frankfurt has free machines, and our speed there.
 
